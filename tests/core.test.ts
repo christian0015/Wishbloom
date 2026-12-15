@@ -1,7 +1,7 @@
 // tests/core.test.ts — identifiant, limitation, expiration, parité des traductions, assainissement
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CARD_ID_RE, clean, createLimiter, expiryDate, hashEditCode, isExpired, makeCardId, makeEditCode, slugName, sniffAudio, uniqueCardId, verifyEditCode, type RateStore } from "../lib/security.ts";
+import { canUseExpiry, parseCardInput, CARD_ID_RE, clean, createLimiter, expiryDate, hashEditCode, isExpired, makeCardId, makeEditCode, slugName, sniffAudio, uniqueCardId, verifyEditCode, type RateStore } from "../lib/security.ts";
 import { RATE } from "../lib/config.ts";
 import { dict } from "../lib/i18n.ts";
 import { OCCASIONS } from "../lib/occasions.ts";
@@ -82,4 +82,13 @@ test("YouTube : identifiant et instant de départ", () => {
   assert.deepEqual(parseYouTube("https://www.youtube.com/watch?v=kHX4vr4k7H8&t=1m48s"), { id: "kHX4vr4k7H8", start: 108 });
   assert.equal(parseYouTube("https://www.youtube.com/watch?v=kHX4vr4k7H8")!.start, 0);
   assert.equal(parseYouTube("https://evil.example/watch?v=kHX4vr4k7H8"), null);
+});
+
+test("expiration : « sans expiration » réservé aux comptes", () => {
+  assert.equal(canUseExpiry("never", false), false); assert.equal(canUseExpiry("never", true), true); assert.equal(canUseExpiry("1y", false), true);
+});
+test("style : détail jusqu'à 4, taille des mots bornée, défauts", () => {
+  const r = parseCardInput({ occasion: "heart", name: "Angel", style: { detail: 9, wordScale: 5 } }); assert.ok("value" in r);
+  if ("value" in r) { assert.equal(r.value.style.detail, 4); assert.equal(r.value.style.wordScale, 1.6); }
+  const d = parseCardInput({ occasion: "heart", name: "Angel" }); if ("value" in d) { assert.equal(d.value.style.detail, 1.5); assert.equal(d.value.style.wordScale, 1); }
 });

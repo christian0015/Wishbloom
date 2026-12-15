@@ -1,7 +1,7 @@
 // app/api/cards/route.ts — création d'une carte (anti-robots, limitation, validation serveur)
 import { NextResponse } from "next/server";
 import { RATE, SITE_URL } from "@/lib/config";
-import { expiryDate, hashEditCode, makeEditCode, parseCardInput, uniqueCardId } from "@/lib/security";
+import { canUseExpiry, expiryDate, hashEditCode, makeEditCode, parseCardInput, uniqueCardId } from "@/lib/security";
 import { clientIp, col, currentUser, env, limiter, sameOrigin, secret, track, verifyTurnstile, type CardDoc, type FileDoc } from "@/lib/server";
 
 export const runtime = "nodejs";
@@ -16,6 +16,7 @@ export async function POST(req: Request) {
   const p = parseCardInput(body);
   if ("error" in p) return NextResponse.json({ error: p.error }, { status: 400 });
   const v = p.value, user = await currentUser();
+  if (!canUseExpiry(v.expiry, !!user)) return NextResponse.json({ error: "account" }, { status: 403 }); // pas de carte sans expiration sans compte
   if (v.sound.kind === "file") { // le fichier doit appartenir à l'utilisateur connecté
     const f = user && (await (await col<FileDoc>("files")).findOne({ _id: v.sound.id!, ownerId: user._id }));
     if (!f) return NextResponse.json({ error: "account" }, { status: 401 });

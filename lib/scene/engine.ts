@@ -29,6 +29,7 @@ export interface SceneConfig {
   decorAmount?: number; decorAnimated?: boolean; decorSpeed?: number;
   fx?: { bloom?: number; ca?: number; vignette?: number; grain?: number; scan?: number };
   font?: string; fontStyle?: "metal" | "glow"; nameScale?: number;
+  wordScale?: number;               // taille des mots (cœur), indépendante de la quantité
   cine?: boolean; cineWord?: boolean;   // caméra cinématique (désactivée par défaut : rendu identique sinon)
 }
 export interface EngineOpts { tier?: Tier; reduced?: boolean; onTier?: (t: Tier) => void }
@@ -40,7 +41,7 @@ const TIERS: Record<Tier, { rows: number; dpr: number; bloom: boolean; dof: bool
 };
 const WORDS_VS = /* glsl */ `
 attribute vec3 aPos; attribute vec3 aNor; attribute vec2 aSize; attribute vec4 aSeed; attribute float aOrder;
-uniform float uFixed, uHide, uTime, uFontVar, uWordCount, uKwStart, uKwCount, uKwProb, uSingle, uConv0, uConvDur, uSpread, uSweep, uFocus, uRange, uDof, uLive;
+uniform float uWordScale, uFixed, uHide, uTime, uFontVar, uWordCount, uKwStart, uKwCount, uKwProb, uSingle, uConv0, uConvDur, uSpread, uSweep, uFocus, uRange, uDof, uLive;
 uniform mat3 uRot; uniform vec2 uAtlasGrid, uSweepDir; uniform vec3 uPal0, uPal1, uPal2, uPal3, uPulse; uniform vec4 uTrail[8];
 varying vec2 vUv; varying vec4 vCol; varying float vBias;
 float h11(float n){ return fract(sin(n*127.1)*43758.5453123); }
@@ -64,7 +65,7 @@ void main(){
   sc *= 1.-0.28*far;
   vec3 up0 = abs(n.y)>0.95 ? vec3(1.,0.,0.) : vec3(0.,1.,0.);
   vec3 right = normalize(cross(up0,n)); vec3 up = cross(n,right);
-  vec3 wp = p + right*position.x*aSize.x*sc + up*position.y*aSize.y*sc;
+  vec3 wp = p + right*position.x*aSize.x*sc*uWordScale + up*position.y*aSize.y*sc*uWordScale;
   gl_Position = projectionMatrix*modelViewMatrix*vec4(wp,1.);
   float facing = dot(n,normalize(cameraPosition-p));
   float vis = smoothstep(-0.02,0.28,facing);
@@ -140,7 +141,7 @@ export class SceneEngine {
   private glyphTex?: THREE.CanvasTexture; private disposables: { dispose(): void }[] = [];
   private raf = 0; private t0 = 0; private running = false; private frames: number[] = [];
   // interaction (live uniquement)
-  private trail: { x: number; y: number; t: number }[] = []; private drag = { x: 0, y: 0 }; private zoom = 1; private tilt = { x: 0, y: 0 };
+  private trail: { x: number; y: number; t: number }[] = []; private drag = { x: 0, y: 0 }; private zoom = 1; private tilt = { x: 0, y: 0 }; private tiltT = { x: 0, y: 0 };
   private pulse = { t: -99, x: 0, y: 0 }; private pointer: { x: number; y: number } | null = null;
   live = true; hudOverride?: boolean; watermark?: string; extraDraw?: (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
   private heartCenter: [number, number, number] = [0, 0.1, 0.6]; private glintS?: Float32Array; private fpsEma = 60; fpsOverride?: number; private baseDpr = 1; private capturing = false; private heartCount = 0; private fxPass?: ShaderPass; private lowStreak = 0; private ready = false; private resizeTimer = 0; private overlayCfg!: OverlayCfg; private oc: Record<string, unknown> = {};
@@ -165,6 +166,8 @@ export class SceneEngine {
     this.ready = true;
   }
 
+  /** Détail effectif : jusqu'à 4 sur les appareils puissants, plafonné sur les autres (choisi au démarrage, jamais dégradé ensuite). */
+  private effDetail() { return Math.min(this.cfg.detail ?? 1, this.tier === "high" ? 4 : this.tier === "mid" ? 3 : 2); }
   private occ() { return occasionById(this.cfg.occasion) ?? OCCASIONS[0]; }
   private palette() { const o = this.occ(); return o.palettes.find((p) => p.id === this.cfg.palette) ?? o.palettes[0]; }
 
@@ -188,7 +191,7 @@ export class SceneEngine {
     const tex = new THREE.CanvasTexture(this.atlas.canvas);
     tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy()); tex.flipY = false; tex.needsUpdate = true;
     void this.atlas.refresh().then(() => { tex.needsUpdate = true; }); // polices Noto chargées en arrière-plan : le cœur apparaît tout de suite, puis s'affine
-    const L = layoutHeart(Math.round(T.rows * Math.pow(this.cfg.detail ?? 1, 0.8)), (this.cfg.seed ?? 1) + 11); this.heartCount = L.count; this.heartCenter = L.center;
+    const L = layoutHeart(Math.round(T.rows * Math.pow(this.effDetail(), 0.8)), (this.cfg.seed ?? 1) + 11); this.heartCount = L.count; this.heartCenter = L.center;
     const g = new THREE.InstancedBufferGeometry();
     const q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute("position", q.getAttribute("position"));
     g.setAttribute("aPos", new THREE.InstancedBufferAttribute(L.pos, 3)); g.setAttribute("aNor", new THREE.InstancedBufferAttribute(L.nor, 3));
@@ -201,7 +204,7 @@ export class SceneEngine {
       vertexShader: WORDS_VS, fragmentShader: WORDS_FS, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
       uniforms: {
         uAtlas: { value: tex }, uAtlasGrid: { value: new THREE.Vector2(this.atlas.cols, this.atlas.rows) }, uTime: { value: 0 }, uFontVar: { value: FONT_VARIANTS },
-        uWordCount: { value: LOVE_WORDS.length }, uFixed: { value: Math.max(0, LOVE_WORDS.findIndex((w) => w.lang === "en")) }, // mot central toujours « I love you » (universel), jamais traduit uKwStart: { value: LOVE_WORDS.length }, uKwCount: { value: kw.length }, uKwProb: { value: kw.length ? 0.1 + 0.05 * kw.length : 0 },
+        uWordCount: { value: LOVE_WORDS.length }, uWordScale: { value: 1 }, uFixed: { value: Math.max(0, LOVE_WORDS.findIndex((w) => w.lang === "en")) }, // mot central toujours « I love you » (universel), jamais traduit uKwStart: { value: LOVE_WORDS.length }, uKwCount: { value: kw.length }, uKwProb: { value: kw.length ? 0.1 + 0.05 * kw.length : 0 },
         uSingle: { value: single }, uConv0: { value: 0.3 }, uConvDur: { value: 1.3 }, uSpread: { value: 1.9 }, uHide: { value: 0 }, uSweep: { value: 0 }, uSweepDir: { value: new THREE.Vector2(0.8, 0.6) },
         uFocus: { value: 6 }, uRange: { value: 1.6 }, uDof: { value: T.dof ? 1 : 0 }, uLive: { value: 1 }, uRot: { value: new THREE.Matrix3() },
         uPal0: { value: c[0] }, uPal1: { value: c[1] }, uPal2: { value: c[2] }, uPal3: { value: c[3] }, uPulse: { value: new THREE.Vector3(-99, 0, 0) }, uTrail: { value: trail },
@@ -243,7 +246,7 @@ export class SceneEngine {
 
   private makeAscii() {
     const o = this.occ(), pal = this.palette();
-    const cellH = (TIERS[this.tier].cellPx * (this.W < 500 ? 1 : 1.15)) / Math.pow(this.cfg.detail ?? 1, 0.6), cellW = cellH * 0.5;
+    const cellH = (TIERS[this.tier].cellPx * (this.W < 500 ? 1 : 1.15)) / Math.pow(this.effDetail(), 0.6), cellW = cellH * 0.5;
     const cols = Math.max(24, Math.round(this.W / cellW)), rows = Math.max(24, Math.round(this.H / cellH));
     const term = this.terminalMode();
     const zones = layoutZones(this.W, this.H, o.namePos, term);
@@ -317,15 +320,17 @@ void main(){ vec2 c=vUv-.5; float d=length(c); vec2 off=c*uCA*0.014*(0.3+d*2.);
   }
   dragBy(dx: number, dy: number) { this.drag.x += dx * 0.006; this.drag.y = Math.max(-0.6, Math.min(0.6, this.drag.y + dy * 0.004)); }
   pinch(scale: number) { this.zoom = Math.max(0.6, Math.min(1.8, this.zoom / scale)); }
-  setDeviceTilt(gamma: number, beta: number) { this.tilt.x = Math.max(-1, Math.min(1, gamma / 30)); this.tilt.y = Math.max(-1, Math.min(1, (beta - 45) / 30)); }
+  /** Inclinaison de l'appareil normalisée (-1..1) ; la caméra la suit en douceur (parallaxe). */
+  setTilt(nx: number, ny: number) { this.tiltT.x = Math.max(-1, Math.min(1, nx)); this.tiltT.y = Math.max(-1, Math.min(1, ny)); }
   tap(nx: number, ny: number, sceneT: number) { this.pulse = { t: sceneT, x: (nx - 0.5) * this.viewH * this.camera.aspect, y: this.camY + (0.5 - ny) * this.viewH }; this.sparkAt = { nx, ny, at: performance.now() }; }
   private sparkAt?: { nx: number; ny: number; at: number };
 
   // -------- rendu : fonction pure de t (hors interaction `live`)
   renderAt(t: number) {
     if (!this.ready) return;
+    this.tilt.x += (this.tiltT.x - this.tilt.x) * 0.14; this.tilt.y += (this.tiltT.y - this.tilt.y) * 0.14;
     const o = this.occ(), delay = this.delay(), tr = t, tt = this.reduced ? 20 + t * 0.15 : t - delay, hide = tt < 0 && !this.reduced ? 1 : 0;
-    const dX = this.live ? this.drag.x + this.tilt.x * 0.25 : 0, dY = this.live ? this.drag.y + this.tilt.y * 0.15 : 0, z = this.live ? this.zoom : 1;
+    const dX = this.live ? this.drag.x + this.tilt.x * 0.45 : 0, dY = this.live ? this.drag.y + this.tilt.y * 0.28 : 0, z = this.live ? this.zoom : 1;
     let stats = { letters: 0, glints: 0, rotation: 0 };
     if (o.kind === "words" && this.wordsMat) {
       let th = this.reduced ? 0.35 : 0.6 * tt - 0.75 * Math.sin(0.6 * tt);
@@ -335,7 +340,7 @@ void main(){ vec2 c=vUv-.5; float d=length(c); vec2 off=c*uCA*0.014*(0.3+d*2.);
       // Rx * Ry
       const m = new THREE.Matrix3(); m.set(ct, 0, st, sx * st, cx, -sx * ct, -cx * st, sx, cx * ct);
       const U = this.wordsMat.uniforms;
-      U.uTime.value = Math.max(tt, 0); U.uHide.value = hide; (U.uRot.value as THREE.Matrix3).copy(m); U.uSweep.value = ((tt * 0.35) % 1) * 4.2 - 2.1; U.uLive.value = this.live ? 1 : 0;
+      U.uTime.value = Math.max(tt, 0); U.uHide.value = hide; U.uWordScale.value = Math.min(1.6, Math.max(0.6, this.cfg.wordScale ?? 1)); (U.uRot.value as THREE.Matrix3).copy(m); U.uSweep.value = ((tt * 0.35) % 1) * 4.2 - 2.1; U.uLive.value = this.live ? 1 : 0;
       const now = performance.now() / 1000, tr = U.uTrail.value as THREE.Vector4[];
       for (let i = 0; i < 8; i++) { const s = this.live ? this.trail[this.trail.length - 1 - i] : undefined; if (s) tr[i].set(s.x, s.y, Math.exp(-(now - s.t) * 2.4), 0); else tr[i].set(0, 0, 0, 0); }
       (U.uPulse.value as THREE.Vector3).set(this.live ? this.pulse.t : -99, this.pulse.x, this.pulse.y);
@@ -349,7 +354,7 @@ void main(){ vec2 c=vUv-.5; float d=length(c); vec2 off=c*uCA*0.014*(0.3+d*2.);
         this.camera.position.set(tx + R * Math.sin(cam.yaw) * cp, ty + R * Math.sin(cam.pitch), R * Math.cos(cam.yaw) * cp); this.camera.lookAt(tx, ty, 0);
         U.uFocus.value = R; U.uRange.value = 1.5 * (R / this.camDist);
       } else {
-        this.camera.position.set(0, this.camY + (this.live ? this.tilt.y * -0.25 : 0), this.camDist * z); this.camera.lookAt(this.live ? this.tilt.x * 0.25 : 0, this.camY, 0);
+        this.camera.position.set(this.live ? this.tilt.x * 0.35 : 0, this.camY + (this.live ? this.tilt.y * -0.3 : 0), this.camDist * z); this.camera.lookAt(this.live ? this.tilt.x * 0.1 : 0, this.camY, 0);
         if (this.cfg.cine === false || this.cfg.cine === undefined) { U.uFocus.value = this.camDist; U.uRange.value = 1.5; }
       }
     } else if (this.ascii && this.asciiTex) {

@@ -39,6 +39,11 @@ Qualité : plus aucune dégradation en cours de route (le « adaptateur » qui c
 ## v1.4
 Galerie de la landing : images seules (aucune scène concurrente) ; la scène live reste sur la page de chaque occasion. Hero, studio et page d'occasion : barre de chargement fine aux couleurs de l'occasion (étapes réelles : import du moteur, initialisation, première image) au lieu d'une affiche. HUD et panneau de code : libellés en anglais dans toutes les langues, fps = valeur mesurée. Menu de la carte : capture, langue, signaler. Studio : plus de bouton d'enregistrement (réservé à la carte).
 
+## v1.5
+- Header de la landing : bouton « Compte » (menu : Compte / Modifier une carte avec son identifiant puis son code). `canUseExpiry` : « sans expiration » réservé aux comptes (POST et PATCH, côté serveur + message dans le studio).
+- Taille des mots (cœur) : `style.wordScale` 0,6-1,6, indépendante de la quantité (`detail` = nombre de rangées, inchangé). Détail 0,6-4 (défaut 1,5), plafonné par niveau d'appareil au démarrage (low 2, mid 3, high 4). Effets par défaut : franges 0,7, grain 0,3, balayage 0,3.
+- Carte : aucune fenêtre d'ouverture sans son (le gyroscope iOS est alors demandé au premier toucher). Avec son : enveloppe (rabat 3D, doublure à motif, sceau « Ouvrir » localisé) + bouton son activé/coupé. Gyroscope : neutre = position à l'ouverture, lissage, amplitude accrue ; exige HTTPS sur mobile.
+
 ## Flux
 Création : Studio → POST /api/cards (champ piège, Turnstile, limitation, validation par liste blanche) → id `prenom-ab1234` (crypto, collisions gérées) + code de modification affiché une fois (HMAC stocké). Ouverture : /c/id → réponse neutre identique si absent/expiré/supprimé/bloqué ; 10 ids inexistants en 10 min → blocage 1 h (MongoDB TTL). Expiration : lecture refusée dès la date, cron quotidien supprime cartes + fichiers R2, TTL +7 j en filet. Compte : Google ou e-mail (scrypt) ; audio perso réservé aux comptes, signature de fichier vérifiée. Capture : légères en direct, lourdes en hors ligne avec estimation chronométrée.
 

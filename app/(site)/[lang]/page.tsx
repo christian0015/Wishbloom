@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import { HeroDemo, OccasionTile } from "@/components/Landing";
 import LangSwitch from "@/components/LangSwitch";
+import AccountMenu from "@/components/AccountMenu";
 import { Geo, I } from "@/components/Icons";
 import { LANGS, SITE_NAME, SITE_URL, type Lang } from "@/lib/config";
 import { dict } from "@/lib/i18n";
@@ -23,6 +24,7 @@ export default async function Landing({ params }: P) {
         <a href={`/${lang}`} style={{ font: "700 1.5rem var(--f-display)", textDecoration: "none", letterSpacing: "-.03em" }}>{SITE_NAME}</a>
         <nav aria-label="Main" className="row" style={{ gap: 6 }}>
           <LangSwitch lang={lang} label={t.nav.language} />
+          <AccountMenu lang={lang} />
           <a href={`/${lang}/studio`} className="btn" data-glass="panel" style={{ marginInlineStart: 8 }}>{t.nav.studio}</a>
         </nav>
       </header>

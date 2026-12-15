@@ -10,7 +10,7 @@ import { RATE, SESSION_DAYS, SITE_NAME, SITE_URL } from "./config.ts";
 export type CardDoc = {
   _id: string; name: string; sender: string; message: string; keywords: string[]; occasion: string; palette: string; decor: string; intro: string; terminalStyle: string;
   multilingual: boolean; singleLang?: string; settings: Record<string, string>; lang: string; hud: boolean; sound: { kind: "none" | "preset" | "youtube" | "file"; id?: string; start?: number };
-  style?: { detail: number; decorAmount: number; decorAnimated: boolean; decorSpeed: number; font: string; fontStyle: string; cine?: boolean; cineWord?: boolean; fx: Record<string, number> };
+  style?: { detail: number; wordScale?: number; decorAmount: number; decorAnimated: boolean; decorSpeed: number; font: string; fontStyle: string; cine?: boolean; cineWord?: boolean; fx: Record<string, number> };
   editHash: string; ownerId?: string; createdAt: Date; updatedAt: Date; expiresAt: Date | null; opens: number;
 };
 export type UserDoc = { _id: string; email: string; name?: string; passHash?: string; googleId?: string; lang: string; createdAt: Date; lastSeen: Date; role: "user" | "owner" };

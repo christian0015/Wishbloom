@@ -1,7 +1,7 @@
 // app/api/cards/[id]/route.ts — lecture publique (réponse neutre), modification et suppression (code ou propriétaire)
 import { NextResponse } from "next/server";
 import { RATE } from "@/lib/config";
-import { clean, parseCardInput, verifyEditCode, expiryDate } from "@/lib/security";
+import { canUseExpiry, clean, parseCardInput, verifyEditCode, expiryDate } from "@/lib/security";
 import { clientIp, col, currentUser, deleteCard, getPublicCard, limiter, sameOrigin, secret, track, type CardDoc } from "@/lib/server";
 
 export const runtime = "nodejs";
@@ -27,6 +27,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
   const { id } = await params; const a = await authorize(req, id); if (a.err) return a.err;
   const b = (await req.json().catch(() => ({}))) as Record<string, unknown>; const p = parseCardInput({ ...a.c, ...b, occasion: a.c!.occasion });
   if ("error" in p) return NextResponse.json({ error: p.error }, { status: 400 });
+  const me = await currentUser(), owner = !!me && a.c!.ownerId === me._id;
+  if (typeof b.expiry === "string" && !canUseExpiry(p.value.expiry, owner)) return NextResponse.json({ error: "account" }, { status: 403 });
   const v = p.value, set: Partial<CardDoc> = { name: v.name, sender: v.sender, message: v.message, keywords: v.keywords, palette: v.palette, decor: v.decor, intro: v.intro, terminalStyle: v.terminalStyle, multilingual: v.multilingual, singleLang: v.singleLang, settings: v.settings, lang: v.lang, hud: v.hud, style: v.style, updatedAt: new Date() };
   if (b.sound) set.sound = v.sound; if (typeof b.expiry === "string") set.expiresAt = expiryDate(v.expiry);
   await (await col<CardDoc>("cards")).updateOne({ _id: id }, { $set: set });
