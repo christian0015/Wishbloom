@@ -1,0 +1,138 @@
+// lib/i18n.ts — dictionnaires en / fr / ar (parité vérifiée par tests/core.test.ts)
+import { DEFAULT_LANG, LANGS, type Lang } from "./config.ts";
+
+const en = {
+  nav: { studio: "Create a card", account: "Account", language: "Language", home: "Home" },
+  hero: { title: "Send a card that comes alive.", sub: "Type a first name. Watch thousands of glowing characters gather into a shape made for it. No account needed.", placeholder: "Their first name", cta: "Create this card", try: "Try another occasion", live: "Live preview" },
+  how: { title: "Three steps, one link", s1t: "Choose an occasion", s1d: "A heart of words, a ring, a rose, a tree, a cake and more.", s2t: "Write a few words", s2d: "A first name, a message, a palette, a sound. You see it live as you type.", s3t: "Send the link", s3d: "One link, opens instantly. No password for the person receiving it." },
+  gallery: { title: "Occasions", open: "Open the page" },
+  capture: { title: "Keep it as a video or a picture", body: "Record up to 4K at up to 120 frames per second, in landscape or portrait, with the music. Or save a high quality still." },
+  noacc: { title: "No account needed", body: "Create, share and edit a card with a private edit code. An account only helps you find your cards again or add your own audio file." },
+  faq: { title: "Questions", q1: "Is it free?", a1: "Creating and sharing a card is free and needs no account.", q2: "Who can see my card?", a2: "Only people who have the link. Cards are never listed, searched or indexed.", q3: "Can I change or delete it?", a3: "Yes. Keep the edit code shown once after creation, or sign in to find your cards.", q4: "How long does it stay online?", a4: "You choose: 7 days, 30 days, 90 days, 1 year or no expiry. Expired cards and their files are deleted.", q5: "What if my phone is slow?", a5: "The scene adapts itself. A calm version is shown if you prefer reduced motion." },
+  footer: { privacy: "Privacy", terms: "Terms", reportable: "Reportable content", made: "Made in Casablanca" },
+  studio: {
+    sTxt: "Your words", sLook: "Look and effects", sSound: "Sound and intro", sShare: "Preview and share",
+    font: "Font for the name and message", fontStyle: "Name style", metal: "Molten tin", glowStyle: "Soft glow",
+    sign: "Sign to highlight (optional)", variant: "Shape", preset: "Colors", pose: "Pose",
+    cine: "Cinematic camera", cineHint: "Slow, smooth camera moves that come close to the texture, then return to the starting distance, in a loop. Off by default.", cineWord: "Include a shot on the centre word", capture: "Save video or picture",
+    detail: "Detail (number of elements)", detailHint: "Raise it until the drawing looks sharp on your screen. Lower it on slow phones.",
+    decorAmount: "Amount of decoration", decorAnim: "Moving decoration", decorSpeed: "Decoration speed", on: "On", off: "Off", none: "None", lots: "A lot",
+    fx: "Extra effects", fxBloom: "Glow", fxCA: "Color fringes", fxVig: "Dark corners", fxGrain: "Film grain", fxScan: "Scan lines",
+    listen: "Listen", stopListen: "Stop", introFull: "Code beside the scene", introHint: "The code finishes, then the drawing starts.",
+    title: "Create your card", step: "Step", of: "of", back: "Back", next: "Next", create: "Create the card", creating: "Creating…",
+    s1: "Choose the occasion", s2: "Make it theirs", s3: "Preview and share",
+    name: "First name of the person", nameHint: "Only a first name. Never a family name.", sender: "Your name (optional)", message: "Your message", messageHint: "Up to 280 characters.",
+    palette: "Colors", decor: "Background", decorPlain: "Plain", decorGradient: "Gradient", decorStars: "Tiny stars", decorSnow: "Snow", decorSparks: "Sparks",
+    sound: "Sound", soundNone: "No sound", soundYoutube: "YouTube link (optional)", soundYoutubeHint: "Plays through the official YouTube player. It cannot be included in video recordings.", soundOwn: "Your own audio file", soundOwnHint: "You must own the rights to this file.",
+    keywords: "Your own words (up to 5)", keywordsHint: "They appear among the languages.", multi: "Many languages", single: "One language only",
+    intro: "Intro", introDefault: "Words gather, name lights last", introTerminal: "Code scrolls first", hud: "Show technical details",
+    expiry: "Keep online for", e7: "7 days", e30: "30 days", e90: "90 days", e1y: "1 year", never: "No expiry",
+    linkTitle: "Your link", copy: "Copy link", copied: "Copied", share: "Share", whatsapp: "WhatsApp", open: "Open the card",
+    codeTitle: "Your edit code", codeWarn: "Shown only once. Keep it to edit or delete this card.", copyCode: "Copy code", codeCopied: "Code copied",
+    editTitle: "Edit a card", editCode: "Edit code", delete: "Delete", deleteSure: "Delete this card for good?", save: "Save changes", saved: "Saved", cancel: "Cancel", confirm: "Yes, delete",
+    errorGeneric: "Something went wrong. Try again in a moment.", errorName: "Please enter a first name.", errorRate: "Too many attempts. Please wait a little.", errorBot: "We could not verify you are human.",
+    invite: "Create an account to find your cards later", inviteBtn: "Create an account", dismiss: "Not now",
+    accountNeeded: "An account is needed for this", accountWhy: "Your own audio file is stored on our cloud storage, so we need to know it is yours. Everything else works without an account.", continueWithout: "Continue without",
+  },
+  card: { tap: "Touch to open", tapSound: "Open with sound", tapSilent: "Open without sound", motion: "Sound and motion are only turned on with your permission.", report: "Report", reported: "Thank you. We will look at it.", reportSure: "Report this card?", capture: "Save as video or picture", language: "Language", missingTitle: "This card is not available", missingBody: "It may have expired, been deleted, or the link may be wrong.", noWebgl: "Your browser can not show the 3D scene here. Here is the card:", openBrowser: "For the full 3D effect, open this link in your browser.", created: "Made with" },
+  cap: { title: "Save your card", ratio: "Format", resolution: "Quality", fps: "Frames per second", duration: "Length", seconds: "s", still: "Save a picture", record: "Record the video", cancel: "Cancel", progress: "Rendering", keepOpen: "Keep this tab open until it finishes.", heavy: "Heavy options", heavyInfo: "These options render image by image offline and can take a very long time.", estimate: "Estimated time", about: "about", unavailable: "Not available on this device", includePlayer: "Show the sound player in the video", watermark: "A small logo and link are added to videos and pictures.", youtubeNote: "Audio from a YouTube link can not be included in a recording.", done: "Ready", size: "File size", stream: "Long videos are written straight to your disk while rendering: you choose where to save first.", saved: "Saved to the place you chose.", encoderFail: "This device cannot encode this size or frame rate. Try 2K, or 60 fps.", diskFull: "Not enough disk space or access refused. Free some space or pick another place.", download: "Download", failed: "Could not create the file.", minutes: "min", hours: "h" },
+  hud: { letters: "letters", words: "words", glints: "glints", rot: "r", t: "t", fps: "fps", running: "running" },
+  sound: { play: "Play", pause: "Pause", track: "Track" },
+  acc: { title: "Your account", signin: "Sign in", signup: "Create an account", email: "Email", password: "Password", google: "Continue with Google", googleOff: "Google sign-in is not set up yet.", mailOff: "Email sign-in is not set up yet. Use Google.", forgot: "Forgot password", signout: "Sign out", myCards: "My cards", opens: "opens", edit: "Edit", noCards: "No card yet. Create your first one.", files: "My audio files", noFiles: "No audio file.", deleteAccount: "Delete my account", deleteAccountSure: "This deletes your account, your cards and your files for good.", export: "Export my data", profile: "Profile", lang: "Language" },
+  legal: { privacyT: "Privacy", termsT: "Terms of use", reportT: "Reportable content", privacy: "We keep only what a card needs: a first name, an optional message and sender name, and your choices. No family name, photo or phone number. No tracking cookies. Audience figures are anonymous and approximate. Cards are not indexed and are only reachable with their link. You can delete a card any time with its edit code or from your account. Expired cards and their files are deleted.", terms: "You are responsible for the content you send and for having the rights to any audio you add. Do not use the service to harass, threaten or impersonate. We may remove a card that breaks these rules. The service is provided as it is.", reportable: "You can report a card from its page. We remove cards that contain harassment, threats, hate, sexual content, personal data of others, or anything illegal. Only reported cards are read by the team." },
+  err: { notFound: "Page not found", home: "Back to home" },
+};
+type Dict = typeof en;
+
+const fr: Dict = {
+  nav: { studio: "Créer une carte", account: "Compte", language: "Langue", home: "Accueil" },
+  hero: { title: "Envoyez une carte qui prend vie.", sub: "Tapez un prénom. Regardez des milliers de caractères lumineux se rassembler en une forme faite pour lui ou elle. Sans compte.", placeholder: "Son prénom", cta: "Créer cette carte", try: "Essayer une autre occasion", live: "Aperçu en direct" },
+  how: { title: "Trois étapes, un lien", s1t: "Choisissez une occasion", s1d: "Un cœur de mots, une bague, une rose, un sapin, un gâteau et plus.", s2t: "Écrivez quelques mots", s2d: "Un prénom, un message, une palette, un son. Vous voyez tout en direct.", s3t: "Envoyez le lien", s3d: "Un seul lien, qui s'ouvre instantanément. Aucun mot de passe pour le destinataire." },
+  gallery: { title: "Occasions", open: "Ouvrir la page" },
+  capture: { title: "Gardez-la en vidéo ou en image", body: "Enregistrez jusqu'en 4K et 120 images par seconde, en paysage ou en portrait, avec la musique. Ou sauvegardez une image fixe en haute qualité." },
+  noacc: { title: "Aucun compte nécessaire", body: "Créez, partagez et modifiez une carte avec un code de modification privé. Un compte sert seulement à retrouver vos cartes ou à ajouter votre propre fichier audio." },
+  faq: { title: "Questions fréquentes", q1: "C'est gratuit ?", a1: "Créer et partager une carte est gratuit et sans compte.", q2: "Qui peut voir ma carte ?", a2: "Seulement les personnes qui ont le lien. Les cartes ne sont jamais listées, cherchées ni indexées.", q3: "Puis-je la modifier ou la supprimer ?", a3: "Oui. Gardez le code de modification affiché une seule fois à la création, ou connectez-vous pour retrouver vos cartes.", q4: "Combien de temps reste-t-elle en ligne ?", a4: "Vous choisissez : 7 jours, 30 jours, 90 jours, 1 an ou sans expiration. Les cartes expirées et leurs fichiers sont supprimés.", q5: "Et si mon téléphone est lent ?", a5: "La scène s'adapte toute seule. Une version calme s'affiche si vous préférez réduire les animations." },
+  footer: { privacy: "Confidentialité", terms: "Conditions", reportable: "Contenu signalable", made: "Fait à Casablanca" },
+  studio: {
+    sTxt: "Vos mots", sLook: "Style et effets", sSound: "Son et intro", sShare: "Aperçu et partage",
+    font: "Police du prénom et du message", fontStyle: "Style du prénom", metal: "Étain qui fond", glowStyle: "Lueur douce",
+    sign: "Signe à mettre en lumière (facultatif)", variant: "Forme", preset: "Couleurs", pose: "Pose",
+    cine: "Caméra cinématique", cineHint: "Mouvements de caméra lents et fluides qui s'approchent de la texture, puis reviennent à la distance de départ, en boucle. Désactivée par défaut.", cineWord: "Inclure un plan sur le mot central", capture: "Enregistrer vidéo ou image",
+    detail: "Détail (nombre d'éléments)", detailHint: "Montez jusqu'à ce que le dessin soit net sur votre écran. Baissez sur un téléphone lent.",
+    decorAmount: "Quantité de décor", decorAnim: "Décor en mouvement", decorSpeed: "Vitesse du décor", on: "Oui", off: "Non", none: "Aucun", lots: "Beaucoup",
+    fx: "Effets supplémentaires", fxBloom: "Lueur", fxCA: "Franges de couleur", fxVig: "Coins sombres", fxGrain: "Grain de film", fxScan: "Lignes de balayage",
+    listen: "Écouter", stopListen: "Arrêter", introFull: "Code à côté de la scène", introHint: "Le code se termine, puis le dessin commence.",
+    title: "Créez votre carte", step: "Étape", of: "sur", back: "Retour", next: "Suivant", create: "Créer la carte", creating: "Création…",
+    s1: "Choisissez l'occasion", s2: "Personnalisez", s3: "Aperçu et partage",
+    name: "Prénom de la personne", nameHint: "Un prénom seulement. Jamais de nom de famille.", sender: "Votre nom (facultatif)", message: "Votre message", messageHint: "280 caractères au maximum.",
+    palette: "Couleurs", decor: "Décor", decorPlain: "Fond uni", decorGradient: "Dégradé", decorStars: "Petites étoiles", decorSnow: "Neige", decorSparks: "Étincelles",
+    sound: "Son", soundNone: "Sans son", soundYoutube: "Lien YouTube (facultatif)", soundYoutubeHint: "Lu par le lecteur officiel YouTube. Il ne peut pas être inclus dans une vidéo enregistrée.", soundOwn: "Votre propre fichier audio", soundOwnHint: "Vous devez en détenir les droits.",
+    keywords: "Vos propres mots (5 au maximum)", keywordsHint: "Ils apparaissent parmi les langues.", multi: "Plusieurs langues", single: "Une seule langue",
+    intro: "Intro", introDefault: "Les mots se rassemblent, le prénom s'allume en dernier", introTerminal: "Du code défile d'abord", hud: "Afficher les détails techniques",
+    expiry: "Garder en ligne", e7: "7 jours", e30: "30 jours", e90: "90 jours", e1y: "1 an", never: "Sans expiration",
+    linkTitle: "Votre lien", copy: "Copier le lien", copied: "Copié", share: "Partager", whatsapp: "WhatsApp", open: "Ouvrir la carte",
+    codeTitle: "Votre code de modification", codeWarn: "Affiché une seule fois. Gardez-le pour modifier ou supprimer cette carte.", copyCode: "Copier le code", codeCopied: "Code copié",
+    editTitle: "Modifier une carte", editCode: "Code de modification", delete: "Supprimer", deleteSure: "Supprimer cette carte définitivement ?", save: "Enregistrer", saved: "Enregistré", cancel: "Annuler", confirm: "Oui, supprimer",
+    errorGeneric: "Un problème est survenu. Réessayez dans un instant.", errorName: "Entrez un prénom.", errorRate: "Trop d'essais. Patientez un peu.", errorBot: "Nous n'avons pas pu vérifier que vous êtes humain.",
+    invite: "Créez un compte pour retrouver vos cartes plus tard", inviteBtn: "Créer un compte", dismiss: "Plus tard",
+    accountNeeded: "Un compte est nécessaire pour cela", accountWhy: "Votre fichier audio est stocké sur notre stockage cloud, nous devons donc savoir qu'il est à vous. Tout le reste fonctionne sans compte.", continueWithout: "Continuer sans",
+  },
+  card: { tap: "Touchez pour ouvrir", tapSound: "Ouvrir avec le son", tapSilent: "Ouvrir sans le son", motion: "Le son et le mouvement ne s'activent qu'avec votre accord.", report: "Signaler", reported: "Merci. Nous allons l'examiner.", reportSure: "Signaler cette carte ?", capture: "Enregistrer en vidéo ou en image", language: "Langue", missingTitle: "Cette carte n'est pas disponible", missingBody: "Elle a peut-être expiré, été supprimée, ou le lien est incorrect.", noWebgl: "Votre navigateur ne peut pas afficher la scène 3D ici. Voici la carte :", openBrowser: "Pour l'effet 3D complet, ouvrez ce lien dans votre navigateur.", created: "Créé avec" },
+  cap: { title: "Enregistrer votre carte", ratio: "Format", resolution: "Qualité", fps: "Images par seconde", duration: "Durée", seconds: "s", still: "Enregistrer une image", record: "Enregistrer la vidéo", cancel: "Annuler", progress: "Rendu en cours", keepOpen: "Gardez cet onglet ouvert jusqu'à la fin.", heavy: "Options lourdes", heavyInfo: "Ces options sont calculées image par image hors ligne et peuvent prendre très longtemps.", estimate: "Durée estimée", about: "environ", unavailable: "Indisponible sur cet appareil", includePlayer: "Afficher le lecteur de son dans la vidéo", watermark: "Un petit logo et le lien sont ajoutés aux vidéos et images.", youtubeNote: "L'audio d'un lien YouTube ne peut pas être inclus dans un enregistrement.", done: "Prêt", size: "Taille du fichier", stream: "Les longues vidéos sont écrites directement sur votre disque pendant le rendu : vous choisissez d'abord l'emplacement.", saved: "Enregistré à l'endroit choisi.", encoderFail: "Cet appareil ne peut pas encoder cette taille ou cette cadence. Essayez la 2K, ou 60 fps.", diskFull: "Espace disque insuffisant ou accès refusé. Libérez de la place ou choisissez un autre emplacement.", download: "Télécharger", failed: "Impossible de créer le fichier.", minutes: "min", hours: "h" },
+  hud: { letters: "letters", words: "words", glints: "glints", rot: "r", t: "t", fps: "fps", running: "running" }, // détails techniques volontairement en anglais
+  sound: { play: "Lecture", pause: "Pause", track: "Piste" },
+  acc: { title: "Votre compte", signin: "Se connecter", signup: "Créer un compte", email: "E-mail", password: "Mot de passe", google: "Continuer avec Google", googleOff: "La connexion Google n'est pas encore configurée.", mailOff: "La connexion par e-mail n'est pas encore configurée. Utilisez Google.", forgot: "Mot de passe oublié", signout: "Se déconnecter", myCards: "Mes cartes", opens: "ouvertures", edit: "Modifier", noCards: "Aucune carte pour l'instant. Créez la première.", files: "Mes fichiers audio", noFiles: "Aucun fichier audio.", deleteAccount: "Supprimer mon compte", deleteAccountSure: "Cela supprime définitivement votre compte, vos cartes et vos fichiers.", export: "Exporter mes données", profile: "Profil", lang: "Langue" },
+  legal: { privacyT: "Confidentialité", termsT: "Conditions d'utilisation", reportT: "Contenu signalable", privacy: "Nous ne gardons que ce dont une carte a besoin : un prénom, un message et un nom d'expéditeur facultatifs, et vos choix. Aucun nom de famille, photo ou numéro de téléphone. Aucun cookie traceur. Les mesures d'audience sont anonymes et approximatives. Les cartes ne sont pas indexées et ne sont accessibles qu'avec leur lien. Vous pouvez supprimer une carte à tout moment avec son code ou depuis votre compte. Les cartes expirées et leurs fichiers sont supprimés.", terms: "Vous êtes responsable du contenu que vous envoyez et des droits sur tout audio ajouté. N'utilisez pas le service pour harceler, menacer ou usurper une identité. Nous pouvons retirer une carte qui enfreint ces règles. Le service est fourni tel quel.", reportable: "Vous pouvez signaler une carte depuis sa page. Nous retirons les cartes contenant harcèlement, menaces, haine, contenu sexuel, données personnelles d'autrui ou tout contenu illégal. Seules les cartes signalées sont lues par l'équipe." },
+  err: { notFound: "Page introuvable", home: "Retour à l'accueil" },
+};
+
+const ar: Dict = {
+  nav: { studio: "أنشئ بطاقة", account: "الحساب", language: "اللغة", home: "الرئيسية" },
+  hero: { title: "أرسل بطاقة تنبض بالحياة.", sub: "اكتب اسماً أولاً. شاهد آلاف الأحرف المضيئة تتجمع في شكل صُنع له. بلا حساب.", placeholder: "اسمه الأول", cta: "أنشئ هذه البطاقة", try: "جرّب مناسبة أخرى", live: "معاينة مباشرة" },
+  how: { title: "ثلاث خطوات ورابط واحد", s1t: "اختر المناسبة", s1d: "قلب من الكلمات أو خاتم أو وردة أو شجرة أو كعكة وغيرها.", s2t: "اكتب بضع كلمات", s2d: "اسم ورسالة وألوان وصوت. ترى كل شيء مباشرة أثناء الكتابة.", s3t: "أرسل الرابط", s3d: "رابط واحد يفتح فوراً. بلا كلمة مرور للمستلم." },
+  gallery: { title: "المناسبات", open: "افتح الصفحة" },
+  capture: { title: "احتفظ بها كفيديو أو صورة", body: "سجّل حتى 4K وحتى 120 إطاراً في الثانية، بالعرض أو بالطول، مع الموسيقى. أو احفظ صورة ثابتة عالية الجودة." },
+  noacc: { title: "لا حاجة إلى حساب", body: "أنشئ بطاقتك وشاركها وعدّلها برمز تعديل خاص. الحساب يفيد فقط لتجد بطاقاتك لاحقاً أو لإضافة ملفك الصوتي." },
+  faq: { title: "أسئلة شائعة", q1: "هل هو مجاني؟", a1: "إنشاء البطاقة ومشاركتها مجاني وبلا حساب.", q2: "من يستطيع رؤية بطاقتي؟", a2: "فقط من لديه الرابط. لا تُعرض البطاقات ولا يُبحث عنها ولا تُفهرس.", q3: "هل أستطيع تعديلها أو حذفها؟", a3: "نعم. احتفظ برمز التعديل الذي يظهر مرة واحدة عند الإنشاء، أو سجّل الدخول لتجد بطاقاتك.", q4: "كم تبقى على الإنترنت؟", a4: "أنت تختار: 7 أيام أو 30 يوماً أو 90 يوماً أو سنة أو بلا انتهاء. تُحذف البطاقات المنتهية وملفاتها.", q5: "وماذا لو كان هاتفي بطيئاً؟", a5: "يتكيف المشهد تلقائياً. وتظهر نسخة هادئة إن فضّلت تقليل الحركة." },
+  footer: { privacy: "الخصوصية", terms: "الشروط", reportable: "المحتوى القابل للإبلاغ", made: "صُنع في الدار البيضاء" },
+  studio: {
+    sTxt: "كلماتك", sLook: "الشكل والمؤثرات", sSound: "الصوت والمقدمة", sShare: "معاينة ومشاركة",
+    font: "خط الاسم والرسالة", fontStyle: "نمط الاسم", metal: "قصدير ذائب", glowStyle: "توهج ناعم",
+    sign: "البرج المراد إبرازه (اختياري)", variant: "الشكل", preset: "الألوان", pose: "الوضعية",
+    cine: "كاميرا سينمائية", cineHint: "حركات كاميرا بطيئة وسلسة تقترب من الملمس ثم تعود إلى المسافة الأصلية في حلقة متكررة. معطّلة افتراضياً.", cineWord: "إضافة لقطة على الكلمة المركزية", capture: "حفظ فيديو أو صورة",
+    detail: "التفصيل (عدد العناصر)", detailHint: "ارفعه حتى يصبح الرسم واضحاً على شاشتك. اخفضه على الهواتف البطيئة.",
+    decorAmount: "كمية الزخرفة", decorAnim: "زخرفة متحركة", decorSpeed: "سرعة الزخرفة", on: "نعم", off: "لا", none: "بدون", lots: "كثير",
+    fx: "مؤثرات إضافية", fxBloom: "التوهج", fxCA: "حواف لونية", fxVig: "زوايا داكنة", fxGrain: "حبيبات الفيلم", fxScan: "خطوط المسح",
+    listen: "استمع", stopListen: "إيقاف", introFull: "الكود بجانب المشهد", introHint: "ينتهي الكود ثم يبدأ الرسم.",
+    title: "أنشئ بطاقتك", step: "الخطوة", of: "من", back: "رجوع", next: "التالي", create: "أنشئ البطاقة", creating: "جارٍ الإنشاء…",
+    s1: "اختر المناسبة", s2: "خصّصها", s3: "معاينة ومشاركة",
+    name: "الاسم الأول للشخص", nameHint: "اسم أول فقط. ليس اسم العائلة أبداً.", sender: "اسمك (اختياري)", message: "رسالتك", messageHint: "حتى 280 حرفاً.",
+    palette: "الألوان", decor: "الخلفية", decorPlain: "لون واحد", decorGradient: "تدرّج", decorStars: "نجوم صغيرة", decorSnow: "ثلج", decorSparks: "شرارات",
+    sound: "الصوت", soundNone: "بلا صوت", soundYoutube: "رابط يوتيوب (اختياري)", soundYoutubeHint: "يُشغَّل عبر مشغّل يوتيوب الرسمي. لا يمكن تضمينه في الفيديو المسجَّل.", soundOwn: "ملفك الصوتي الخاص", soundOwnHint: "يجب أن تملك حقوق هذا الملف.",
+    keywords: "كلماتك الخاصة (حتى 5)", keywordsHint: "تظهر بين اللغات.", multi: "عدة لغات", single: "لغة واحدة",
+    intro: "المقدمة", introDefault: "تتجمع الكلمات ويضيء الاسم أخيراً", introTerminal: "يمرّ الكود أولاً", hud: "إظهار التفاصيل التقنية",
+    expiry: "الإبقاء على الإنترنت", e7: "7 أيام", e30: "30 يوماً", e90: "90 يوماً", e1y: "سنة", never: "بلا انتهاء",
+    linkTitle: "رابطك", copy: "انسخ الرابط", copied: "تم النسخ", share: "مشاركة", whatsapp: "واتساب", open: "افتح البطاقة",
+    codeTitle: "رمز التعديل", codeWarn: "يظهر مرة واحدة فقط. احتفظ به لتعديل البطاقة أو حذفها.", copyCode: "انسخ الرمز", codeCopied: "تم نسخ الرمز",
+    editTitle: "تعديل بطاقة", editCode: "رمز التعديل", delete: "حذف", deleteSure: "حذف هذه البطاقة نهائياً؟", save: "حفظ التغييرات", saved: "تم الحفظ", cancel: "إلغاء", confirm: "نعم، احذف",
+    errorGeneric: "حدث خطأ. حاول مرة أخرى بعد قليل.", errorName: "أدخل اسماً أولاً.", errorRate: "محاولات كثيرة. انتظر قليلاً.", errorBot: "تعذّر التحقق من أنك إنسان.",
+    invite: "أنشئ حساباً لتجد بطاقاتك لاحقاً", inviteBtn: "أنشئ حساباً", dismiss: "ليس الآن",
+    accountNeeded: "يلزم حساب لهذا", accountWhy: "يُخزَّن ملفك الصوتي على مساحتنا السحابية، لذا نحتاج إلى معرفة أنه ملكك. كل شيء آخر يعمل بلا حساب.", continueWithout: "المتابعة بدونه",
+  },
+  card: { tap: "المس للفتح", tapSound: "افتح مع الصوت", tapSilent: "افتح بلا صوت", motion: "لا يعمل الصوت والحركة إلا بموافقتك.", report: "إبلاغ", reported: "شكراً. سنراجعها.", reportSure: "الإبلاغ عن هذه البطاقة؟", capture: "احفظ كفيديو أو صورة", language: "اللغة", missingTitle: "هذه البطاقة غير متاحة", missingBody: "ربما انتهت صلاحيتها أو حُذفت، أو أن الرابط خاطئ.", noWebgl: "لا يستطيع متصفحك عرض المشهد ثلاثي الأبعاد هنا. هذه هي البطاقة:", openBrowser: "للحصول على التأثير ثلاثي الأبعاد الكامل، افتح هذا الرابط في متصفحك.", created: "صُنعت بواسطة" },
+  cap: { title: "احفظ بطاقتك", ratio: "الشكل", resolution: "الجودة", fps: "إطارات في الثانية", duration: "المدة", seconds: "ث", still: "احفظ صورة", record: "سجّل الفيديو", cancel: "إلغاء", progress: "جارٍ التصيير", keepOpen: "أبقِ هذه الصفحة مفتوحة حتى ينتهي.", heavy: "خيارات ثقيلة", heavyInfo: "تُصيَّر هذه الخيارات إطاراً بإطار دون اتصال وقد تستغرق وقتاً طويلاً جداً.", estimate: "المدة المقدّرة", about: "حوالي", unavailable: "غير متاح على هذا الجهاز", includePlayer: "إظهار مشغّل الصوت في الفيديو", watermark: "تُضاف علامة صغيرة ورابط إلى الفيديو والصور.", youtubeNote: "لا يمكن تضمين صوت رابط يوتيوب في التسجيل.", done: "جاهز", size: "حجم الملف", stream: "تُكتب الفيديوهات الطويلة مباشرة على قرصك أثناء التصيير: تختار المكان أولاً.", saved: "تم الحفظ في المكان الذي اخترته.", encoderFail: "لا يستطيع هذا الجهاز ترميز هذا الحجم أو هذه السرعة. جرّب 2K أو 60 إطاراً في الثانية.", diskFull: "مساحة القرص غير كافية أو تم رفض الوصول. حرّر مساحة أو اختر مكاناً آخر.", download: "تنزيل", failed: "تعذّر إنشاء الملف.", minutes: "د", hours: "س" },
+  hud: { letters: "letters", words: "words", glints: "glints", rot: "r", t: "t", fps: "fps", running: "running" }, // détails techniques volontairement en anglais
+  sound: { play: "تشغيل", pause: "إيقاف مؤقت", track: "المقطوعة" },
+  acc: { title: "حسابك", signin: "تسجيل الدخول", signup: "إنشاء حساب", email: "البريد الإلكتروني", password: "كلمة المرور", google: "المتابعة مع غوغل", googleOff: "تسجيل الدخول عبر غوغل غير مفعّل بعد.", mailOff: "تسجيل الدخول بالبريد غير مفعّل بعد. استخدم غوغل.", forgot: "نسيت كلمة المرور", signout: "تسجيل الخروج", myCards: "بطاقاتي", opens: "مرات الفتح", edit: "تعديل", noCards: "لا توجد بطاقة بعد. أنشئ أولى بطاقاتك.", files: "ملفاتي الصوتية", noFiles: "لا توجد ملفات صوتية.", deleteAccount: "حذف حسابي", deleteAccountSure: "سيحذف هذا حسابك وبطاقاتك وملفاتك نهائياً.", export: "تصدير بياناتي", profile: "الملف الشخصي", lang: "اللغة" },
+  legal: { privacyT: "الخصوصية", termsT: "شروط الاستخدام", reportT: "المحتوى القابل للإبلاغ", privacy: "نحتفظ فقط بما تحتاجه البطاقة: اسم أول ورسالة واسم مرسل اختياريان واختياراتك. لا اسم عائلة ولا صور ولا أرقام هواتف. لا ملفات تعريف ارتباط للتتبع. إحصاءات الزيارات مجهولة وتقريبية. لا تُفهرس البطاقات ولا يُصل إليها إلا برابطها. يمكنك حذف بطاقة في أي وقت برمزها أو من حسابك. تُحذف البطاقات المنتهية وملفاتها.", terms: "أنت مسؤول عن المحتوى الذي ترسله وعن حقوق أي صوت تضيفه. لا تستخدم الخدمة للمضايقة أو التهديد أو انتحال الهوية. قد نزيل أي بطاقة تخالف هذه القواعد. تُقدَّم الخدمة كما هي.", reportable: "يمكنك الإبلاغ عن بطاقة من صفحتها. نزيل البطاقات التي تحتوي على مضايقة أو تهديد أو كراهية أو محتوى جنسي أو بيانات شخصية للآخرين أو أي شيء غير قانوني. لا يقرأ الفريق إلا البطاقات المُبلَّغ عنها." },
+  err: { notFound: "الصفحة غير موجودة", home: "العودة إلى الرئيسية" },
+};
+
+export const dict: Record<Lang, Dict> = { en, fr, ar };
+export type { Dict };
+export const isLang = (x: string): x is Lang => (LANGS as readonly string[]).includes(x);
+export function pickLang(accept: string | null | undefined, cookie?: string | null): Lang {
+  if (cookie && isLang(cookie)) return cookie;
+  for (const part of (accept ?? "").split(",")) { const l = part.trim().slice(0, 2).toLowerCase(); if (isLang(l)) return l; }
+  return DEFAULT_LANG;
+}
