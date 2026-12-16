@@ -12,7 +12,7 @@ export default function AccountMenu({ lang }: { lang: Lang }) {
   const go = (e: React.FormEvent) => { e.preventDefault(); const m = ref.trim().match(ID_RE); if (!m) { setErr(true); return; } location.href = `/${lang}/studio?edit=${m[1].toLowerCase()}`; };
   return (
     <>
-      <button className="btn" data-glass="panel" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={t.nav.menu}><I.user />{t.nav.account}</button>
+      <button className="btn" data-glass="panel" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={t.nav.menu} title={t.nav.menu} style={{ width: 56, padding: 0 }}><I.user width={26} height={26} /></button>
       {open && (
         <div className="modal-back" role="dialog" aria-modal="true" aria-label={t.nav.menu} onClick={() => setOpen(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 420 }}>

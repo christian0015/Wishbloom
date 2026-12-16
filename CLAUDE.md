@@ -44,6 +44,10 @@ Galerie de la landing : images seules (aucune scène concurrente) ; la scène li
 - Taille des mots (cœur) : `style.wordScale` 0,6-1,6, indépendante de la quantité (`detail` = nombre de rangées, inchangé). Détail 0,6-4 (défaut 1,5), plafonné par niveau d'appareil au démarrage (low 2, mid 3, high 4). Effets par défaut : franges 0,7, grain 0,3, balayage 0,3.
 - Carte : aucune fenêtre d'ouverture sans son (le gyroscope iOS est alors demandé au premier toucher). Avec son : enveloppe (rabat 3D, doublure à motif, sceau « Ouvrir » localisé) + bouton son activé/coupé. Gyroscope : neutre = position à l'ouverture, lissage, amplitude accrue ; exige HTTPS sur mobile.
 
+## v1.6
+- Espace compte : chaque carte a « Modifier » → `/<lang>/studio?edit=<id>` ; le propriétaire (session) arrive pré-rempli, sans code (`GET /api/cards/:id` renvoie `owned` pour la session ou un code valide, tentatives limitées). Le code de modification reste pour les non-connectés. L'expiration n'est envoyée que si l'utilisateur la change (sinon elle est conservée) ; un fichier audio ne peut être associé que par son propriétaire. Suppression : confirmation avant carte et fichier.
+- Loaders : `components/Loader.tsx` (barre indéterminée + lignes d'attente) dans le compte (session, cartes, fichiers) et `app/(plain)/admin/loading.tsx` : plus d'état « vide » qui clignote.
+
 ## Flux
 Création : Studio → POST /api/cards (champ piège, Turnstile, limitation, validation par liste blanche) → id `prenom-ab1234` (crypto, collisions gérées) + code de modification affiché une fois (HMAC stocké). Ouverture : /c/id → réponse neutre identique si absent/expiré/supprimé/bloqué ; 10 ids inexistants en 10 min → blocage 1 h (MongoDB TTL). Expiration : lecture refusée dès la date, cron quotidien supprime cartes + fichiers R2, TTL +7 j en filet. Compte : Google ou e-mail (scrypt) ; audio perso réservé aux comptes, signature de fichier vérifiée. Capture : légères en direct, lourdes en hors ligne avec estimation chronométrée.
 

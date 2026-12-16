@@ -24,8 +24,8 @@ export default async function Landing({ params }: P) {
         <a href={`/${lang}`} style={{ font: "700 1.5rem var(--f-display)", textDecoration: "none", letterSpacing: "-.03em" }}>{SITE_NAME}</a>
         <nav aria-label="Main" className="row" style={{ gap: 6 }}>
           <LangSwitch lang={lang} label={t.nav.language} />
-          <AccountMenu lang={lang} />
           <a href={`/${lang}/studio`} className="btn" data-glass="panel" style={{ marginInlineStart: 8 }}>{t.nav.studio}</a>
+          <AccountMenu lang={lang} />
         </nav>
       </header>
 

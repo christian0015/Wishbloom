@@ -2,6 +2,7 @@
 // components/Studio.tsx — studio de création : 3 étapes, aperçu en direct toujours visible, partage, modification par code
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import SceneView from "./SceneView";
+import { Loader } from "./Loader";
 import { I } from "./Icons";
 import { dict } from "@/lib/i18n";
 import { LIMITS, RTL, type ExpiryChoice, type Lang } from "@/lib/config";
@@ -29,10 +30,10 @@ export default function Studio({ lang, initial }: { lang: Lang; initial: { o?: s
   const [settings, setSettings] = useState<Record<string, string>>({}), [kw, setKw] = useState(["", "", "", "", ""]), [multi, setMulti] = useState(true), [single, setSingle] = useState(lang), [intro, setIntro] = useState<"default" | "terminal">(o.intro), [term, setTerm] = useState<"off" | "intro" | "full">("off"), [hud, setHud] = useState(true), [expiry, setExpiry] = useState<ExpiryChoice>("30d");
   const [soundKind, setSoundKind] = useState<"none" | "preset" | "youtube" | "file">("none"), [soundId, setSoundId] = useState(o.music), [yt, setYt] = useState(""), [fileId, setFileId] = useState("");
   const [busy, setBusy] = useState(false), [err, setErr] = useState(""), [done, setDone] = useState<{ id: string; code: string; url: string } | null>(null), [copied, setCopied] = useState(""), [invite, setInvite] = useState(true), [needAcc, setNeedAcc] = useState<"" | "file" | "expiry">(""), [me, setMe] = useState<Me | null>(null), [hp, setHp] = useState(""), [turn, setTurn] = useState("");
-  const [font, setFont] = useState<FontId>("pinyon"), [fontStyle, setFontStyle] = useState<"metal" | "glow">("metal"), [detail, setDetail] = useState(1.5), [wordScale, setWordScale] = useState(1), [decorAmount, setDecorAmount] = useState(1.4), [decorAnim, setDecorAnim] = useState(true), [decorSpeed, setDecorSpeed] = useState(1), [fx, setFx] = useState({ bloom: 1, ca: 0.7, vignette: 0, grain: 0.3, scan: 0.3 });
+  const [font, setFont] = useState<FontId>("pinyon"), [fontStyle, setFontStyle] = useState<"metal" | "glow">("metal"), [detail, setDetail] = useState(1.5), [wordScale, setWordScale] = useState(1), [decorAmount, setDecorAmount] = useState(1.4), [decorAnim, setDecorAnim] = useState(true), [decorSpeed, setDecorSpeed] = useState(1), [fx, setFx] = useState({ bloom: 1, ca: 0.7, vignette: 0.3, grain: 0.3, scan: 0.3 });
   const [cine, setCine] = useState(false), [cineWord, setCineWord] = useState(false), eng = useRef<SceneEngine | null>(null);
   const [listening, setListening] = useState(false), prevP = useRef<Player | null>(null), prevYt = useRef<{ pause(): void; destroy(): void } | null>(null), ytHost = useRef<HTMLDivElement>(null);
-  const [editCode, setEditCode] = useState(""), [editLoaded, setEditLoaded] = useState(false), [confirmDel, setConfirmDel] = useState(false), [rk, setRk] = useState(0), [saved, setSaved] = useState(false);
+  const [editCode, setEditCode] = useState(""), [editLoaded, setEditLoaded] = useState(false), [editState, setEditState] = useState<"checking" | "code">("checking"), [owned, setOwned] = useState(false), [expiryTouched, setExpiryTouched] = useState(false), [confirmDel, setConfirmDel] = useState(false), [rk, setRk] = useState(0), [saved, setSaved] = useState(false);
 
   useEffect(() => { void post("/api/track", { type: "studio_start" }); fetch("/api/auth/me").then((r) => r.json()).then(setMe).catch(() => null); }, []);
   useEffect(() => { setPalette(o.palettes[0].id); setDecor(o.decors[0]); setIntro(o.intro); setTerm(o.intro === "terminal" ? "intro" : "off"); setSettings({}); setSoundId(o.music); setRk((x) => x + 1); }, [occ]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -41,7 +42,8 @@ export default function Studio({ lang, initial }: { lang: Lang; initial: { o?: s
   useEffect(() => { if (!site || step !== 5) return; const s = document.createElement("script"); s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; s.async = true; s.onload = () => { (window as any).turnstile?.render("#ts", { sitekey: site, callback: setTurn }); }; document.head.appendChild(s); return () => { s.remove(); }; }, [site, step]);
 
   const cfg: SceneConfig = useMemo(() => ({ occasion: occ, name: name || SAMPLE[lang], message, sender, lang, palette, decor, intro, terminalStyle: term, multilingual: multi, singleLang: single, keywords: kw.filter(Boolean), hud, settings, seed: 7, font, fontStyle, detail, decorAmount, decorAnimated: decorAnim, decorSpeed, fx, cine, cineWord, wordScale }), [occ, name, message, sender, lang, palette, decor, intro, term, multi, single, kw, hud, settings, font, fontStyle, detail, decorAmount, decorAnim, decorSpeed, fx, cine, cineWord, wordScale]);
-  const body = () => ({ occasion: occ, name, sender, message, palette, decor, intro, terminalStyle: term, multilingual: multi, singleLang: single, keywords: kw.filter(Boolean), hud, settings, lang, expiry, style: { detail, wordScale, decorAmount, decorAnimated: decorAnim, decorSpeed, font, fontStyle, cine, cineWord, fx }, sound: soundKind === "none" ? { kind: "none" } : { kind: soundKind, id: soundKind === "preset" ? soundId : soundKind === "youtube" ? yt : fileId }, website: hp, turnstile: turn });
+  const body = () => { const b = bodyRaw(); if (initial.edit && !expiryTouched) delete (b as { expiry?: string }).expiry; return b; };
+  const bodyRaw = () => ({ occasion: occ, name, sender, message, palette, decor, intro, terminalStyle: term, multilingual: multi, singleLang: single, keywords: kw.filter(Boolean), hud, settings, lang, expiry, style: { detail, wordScale, decorAmount, decorAnimated: decorAnim, decorSpeed, font, fontStyle, cine, cineWord, fx }, sound: soundKind === "none" ? { kind: "none" } : { kind: soundKind, id: soundKind === "preset" ? soundId : soundKind === "youtube" ? yt : fileId }, website: hp, turnstile: turn });
   const errText = (e: string) => (e === "rate" ? S.errorRate : e === "name" ? S.errorName : e === "bot" ? S.errorBot : e === "account" ? S.accountNeeded : S.errorGeneric);
 
   const create = async () => {
@@ -49,9 +51,31 @@ export default function Studio({ lang, initial }: { lang: Lang; initial: { o?: s
     setBusy(true); setErr("");
     try { const r = await post("/api/cards", body()); const j = await r.json(); if (!r.ok) throw new Error(j.error); setDone(j); } catch (e) { setErr(errText((e as Error).message)); } finally { setBusy(false); }
   };
+  /** Charge une carte existante dans le formulaire (propriétaire : sans code ; sinon après vérification du code). */
+  const applyCard = (c: any, isOwner: boolean) => {
+    setOcc(c.occasion); setOwned(isOwner);
+    setTimeout(() => { // après la réinitialisation par défaut qui suit le changement d'occasion
+      setName(c.name); setSender(c.sender); setMessage(c.message); setPalette(c.palette); setDecor(c.decor); setSettings(c.settings || {}); setKw([...c.keywords, "", "", "", "", ""].slice(0, 5)); setMulti(c.multilingual); setHud(c.hud); setIntro(c.intro); setTerm(c.terminalStyle || "off");
+      const st = c.style || {};
+      if (st.font) setFont(st.font); if (st.fontStyle) setFontStyle(st.fontStyle); if (typeof st.detail === "number") setDetail(st.detail); if (typeof st.wordScale === "number") setWordScale(st.wordScale);
+      if (typeof st.decorAmount === "number") setDecorAmount(st.decorAmount); if (typeof st.decorAnimated === "boolean") setDecorAnim(st.decorAnimated); if (typeof st.decorSpeed === "number") setDecorSpeed(st.decorSpeed);
+      if (st.fx) setFx({ bloom: 1, ca: 0, vignette: 0, grain: 0, scan: 0, ...st.fx }); setCine(!!st.cine); setCineWord(!!st.cineWord);
+      const sd = c.sound || { kind: "none" };
+      if (sd.kind === "preset") { setSoundKind("preset"); setSoundId(sd.id); } else if (sd.kind === "youtube") { setSoundKind("youtube"); setYt(`https://youtu.be/${sd.id}${sd.start ? `?t=${sd.start}` : ""}`); } else if (sd.kind === "file") { setSoundKind("file"); setFileId(sd.id); } else setSoundKind("none");
+      setEditLoaded(true);
+    }, 90);
+  };
+  // depuis l'espace compte : le propriétaire arrive directement dans le formulaire pré-rempli, sans code
+  useEffect(() => {
+    if (!initial.edit) return; let dead = false;
+    fetch(`/api/cards/${initial.edit}`).then(async (r) => { if (dead) return; if (!r.ok) { setErr(S.errorGeneric); setEditState("code"); return; } const c = await r.json(); if (c.owned) applyCard(c, true); else setEditState("code"); }).catch(() => { if (!dead) setEditState("code"); });
+    return () => { dead = true; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const loadEdit = async () => {
-    setBusy(true); setErr(""); const r = await fetch(`/api/cards/${initial.edit}`); if (!r.ok) { setErr(S.errorGeneric); setBusy(false); return; } const c = await r.json();
-    setOcc(c.occasion); setTimeout(() => { setName(c.name); setSender(c.sender); setMessage(c.message); setPalette(c.palette); setDecor(c.decor); setSettings(c.settings || {}); setKw([...c.keywords, "", "", "", "", ""].slice(0, 5)); setMulti(c.multilingual); setHud(c.hud); setIntro(c.intro); setTerm(c.terminalStyle); setEditLoaded(true); }, 50); setBusy(false);
+    setBusy(true); setErr("");
+    const r = await fetch(`/api/cards/${initial.edit}`, { headers: { "x-edit-code": editCode } }); setBusy(false);
+    if (r.status === 429) { setErr(S.errorRate); return; } if (!r.ok) { setErr(S.errorGeneric); return; }
+    const c = await r.json(); if (!c.owned) { setErr(S.errorCode); return; } applyCard(c, false);
   };
   const save = async () => { setBusy(true); const r = await post(`/api/cards/${initial.edit}`, body(), { "x-edit-code": editCode }, "PATCH"); setBusy(false); if (r.ok) { setSaved(true); setErr(""); } else setErr(r.status === 403 ? S.errorGeneric : S.errorGeneric); };
   const del = async () => { const r = await fetch(`/api/cards/${initial.edit}`, { method: "DELETE", headers: { "x-edit-code": editCode } }); if (r.ok) location.href = `/${lang}`; else setErr(S.errorGeneric); };
@@ -75,6 +99,9 @@ export default function Studio({ lang, initial }: { lang: Lang; initial: { o?: s
   };
   const firstRender = useRef(true);
   useEffect(() => { if (firstRender.current) { firstRender.current = false; return; } window.scrollTo({ top: 0, behavior: "smooth" }); }, [step]); // chaque étape commence en haut
+  const expiryField = (
+    <div className="field"><span className="label">{S.expiry}</span><div className="row" role="radiogroup">{(["7d", "30d", "90d", "1y", "never"] as ExpiryChoice[]).map((e) => <Radio key={e} on={expiry === e} set={() => (e === "never" && !me?.user ? setNeedAcc("expiry") : (setExpiry(e), setExpiryTouched(true)))}>{({ "7d": S.e7, "30d": S.e30, "90d": S.e90, "1y": S.e1y, never: S.never } as Record<string, string>)[e]}</Radio>)}</div>{!me?.user && <small>{S.neverNeedsAccount}</small>}</div>
+  );
   const TOTAL = 5, next = () => setStep((s) => Math.min(TOTAL, s + 1)), back = () => setStep((s) => Math.max(1, s - 1));
   const Radio = useCallback(({ on, set, children }: { on: boolean; set: () => void; children: React.ReactNode }) => <button type="button" className="chip" role="radio" aria-checked={on} onClick={set}>{children}</button>, []);
 
@@ -91,7 +118,8 @@ export default function Studio({ lang, initial }: { lang: Lang; initial: { o?: s
         {!initial.edit && <p className="muted" aria-live="polite">{S.step} {step} {S.of} {TOTAL} — {[S.s1, S.sTxt, S.sLook, S.sSound, S.sShare][step - 1]}</p>}
         {!initial.edit && <div className="stepper" aria-hidden="true">{[1, 2, 3, 4, 5].map((i) => <i key={i} className={i <= step ? "on" : ""} />)}</div>}
 
-        {initial.edit && !editLoaded && <div className="panel"><div className="field"><label htmlFor="ec">{S.editCode}</label><input id="ec" type="text" value={editCode} onChange={(e) => setEditCode(e.target.value)} autoComplete="off" placeholder="XXXX-XXXX-XXXX" dir="ltr" /></div><button className="btn primary" data-glass="dark" style={{ color: "#fff" }} disabled={busy || editCode.length < 8} onClick={loadEdit}>{S.next}</button>{err && <p role="alert">{err}</p>}</div>}
+        {initial.edit && !editLoaded && editState === "checking" && <Loader />}
+        {initial.edit && !editLoaded && editState === "code" && <div className="panel"><div className="field"><label htmlFor="ec">{S.editCode}</label><input id="ec" type="text" value={editCode} onChange={(e) => setEditCode(e.target.value)} autoComplete="off" placeholder="XXXX-XXXX-XXXX" dir="ltr" /></div><button className="btn primary" data-glass="dark" style={{ color: "#fff" }} disabled={busy || editCode.length < 8} onClick={loadEdit}>{S.next}</button>{err && <p role="alert">{err}</p>}</div>}
 
         {(!initial.edit || editLoaded) && !done && (<>
           {step === 1 && !initial.edit && <div role="radiogroup" aria-label={S.s1} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(200px,1fr))", gap: 12, margin: "20px 0" }}>
@@ -135,15 +163,16 @@ export default function Studio({ lang, initial }: { lang: Lang; initial: { o?: s
           </div>}
 
           {step === 5 && !initial.edit && <div style={{ margin: "22px 0" }}>
-            <div className="field"><span className="label">{S.expiry}</span><div className="row" role="radiogroup">{(["7d", "30d", "90d", "1y", "never"] as ExpiryChoice[]).map((e) => <Radio key={e} on={expiry === e} set={() => (e === "never" && !me?.user ? setNeedAcc("expiry") : setExpiry(e))}>{({ "7d": S.e7, "30d": S.e30, "90d": S.e90, "1y": S.e1y, never: S.never } as Record<string, string>)[e]}</Radio>)}</div>{!me?.user && <small>{S.neverNeedsAccount}</small>}</div>
+            {expiryField}
             <input className="hp" tabIndex={-1} autoComplete="off" value={hp} onChange={(e) => setHp(e.target.value)} aria-hidden="true" name="website" />
             {site && <div id="ts" style={{ margin: "12px 0" }} />}
             {err && <p role="alert" style={{ color: "#a01838", fontWeight: 600 }}>{err}</p>}
             <button className="btn primary" data-glass="dark" style={{ color: "#fff" }} disabled={busy} onClick={create}>{busy ? S.creating : S.create}</button>
           </div>}
 
+          {initial.edit && editLoaded && <div style={{ margin: "22px 0 0" }}>{expiryField}</div>}
           {initial.edit && editLoaded && <div className="row" style={{ margin: "20px 0" }}>
-            <button className="btn primary" data-glass="dark" style={{ color: "#fff" }} disabled={busy} onClick={save}>{S.save}</button><button className="btn" onClick={() => setConfirmDel(true)}>{S.delete}</button>{saved && <span role="status">{S.saved}</span>}{err && <span role="alert">{err}</span>}
+            <button className="btn primary" data-glass="dark" style={{ color: "#fff" }} disabled={busy} onClick={save}>{S.save}</button><button className="btn" onClick={() => setConfirmDel(true)}>{S.delete}</button>{saved && <span role="status">{S.saved}</span>}{owned && <a className="btn ghost" href={`/${lang}/account`}>{t.acc.title}</a>}{err && <span role="alert">{err}</span>}
           </div>}
 
           {!initial.edit && <div className="row" style={{ justifyContent: "space-between", marginTop: 28 }}>

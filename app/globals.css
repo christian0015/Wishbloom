@@ -114,3 +114,11 @@ html[dir=rtl] .env-seal{font-family:"Noto Kufi Arabic",serif;font-style:normal}
 .env-seal:focus-visible{outline:3px solid #fff;outline-offset:5px}
 .env-vol{display:inline-flex;align-items:center;gap:.6em;min-height:48px;padding:0 1.1em;border-radius:999px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.06);color:#fff;font:500 .98rem var(--f-body);cursor:pointer}
 .env-vol[aria-pressed=false]{opacity:.7}
+
+/* loaders des espaces compte et admin */
+.pageloader{display:grid;gap:12px;justify-items:center;padding:56px 0;color:var(--ink-3)}
+.pageloader .bar{width:min(200px,50vw);height:3px;background:var(--line-2);border-radius:3px;overflow:hidden}
+.pageloader .bar i{display:block;height:100%;width:40%;background:linear-gradient(90deg,var(--iris),var(--rose));border-radius:3px;animation:slide 1.15s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-120%)}100%{transform:translateX(320%)}}
+.sk{border-radius:var(--r);margin-bottom:10px;background:linear-gradient(90deg,rgba(20,21,27,.05),rgba(20,21,27,.11),rgba(20,21,27,.05));background-size:200% 100%;animation:shimmer 1.4s ease-in-out infinite}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}

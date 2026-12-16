@@ -2,17 +2,21 @@
 import { NextResponse } from "next/server";
 import { RATE } from "@/lib/config";
 import { canUseExpiry, clean, parseCardInput, verifyEditCode, expiryDate } from "@/lib/security";
-import { clientIp, col, currentUser, deleteCard, getPublicCard, limiter, sameOrigin, secret, track, type CardDoc } from "@/lib/server";
+import { clientIp, col, currentUser, deleteCard, getPublicCard, limiter, sameOrigin, secret, track, type CardDoc, type FileDoc } from "@/lib/server";
 
 export const runtime = "nodejs";
 const NEUTRAL = () => NextResponse.json({ error: "unavailable" }, { status: 404 });
 type Ctx = { params: Promise<{ id: string }> };
 
-export async function GET(_: Request, { params }: Ctx) {
+export async function GET(req: Request, { params }: Ctx) {
   const { id } = await params; const c = await getPublicCard(id);
   if (!c) return NEUTRAL();
-  const { editHash, ownerId, _id, ...pub } = c; void editHash; void ownerId;
-  return NextResponse.json({ id: _id, ...pub });
+  const { editHash, ownerId, _id, ...pub } = c;
+  // owned = le visiteur est le propriétaire (session) ou fournit le bon code de modification (tentatives limitées)
+  let owned = false; const user = await currentUser(); if (user && ownerId === user._id) owned = true;
+  const code = req.headers.get("x-edit-code");
+  if (!owned && code) { if (!(await limiter.allow("edit", await clientIp(), RATE.edit.max, RATE.edit.windowSec))) return NextResponse.json({ error: "rate" }, { status: 429 }); owned = verifyEditCode(code, editHash, secret()); }
+  return NextResponse.json({ id: _id, ...pub, owned });
 }
 async function authorize(req: Request, id: string) {
   const ip = await clientIp();
@@ -29,6 +33,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   if ("error" in p) return NextResponse.json({ error: p.error }, { status: 400 });
   const me = await currentUser(), owner = !!me && a.c!.ownerId === me._id;
   if (typeof b.expiry === "string" && !canUseExpiry(p.value.expiry, owner)) return NextResponse.json({ error: "account" }, { status: 403 });
+  if (p.value.sound.kind === "file") { const f = owner && (await (await col<FileDoc>("files")).findOne({ _id: p.value.sound.id!, ownerId: me!._id })); if (!f) return NextResponse.json({ error: "account" }, { status: 403 }); }
   const v = p.value, set: Partial<CardDoc> = { name: v.name, sender: v.sender, message: v.message, keywords: v.keywords, palette: v.palette, decor: v.decor, intro: v.intro, terminalStyle: v.terminalStyle, multilingual: v.multilingual, singleLang: v.singleLang, settings: v.settings, lang: v.lang, hud: v.hud, style: v.style, updatedAt: new Date() };
   if (b.sound) set.sound = v.sound; if (typeof b.expiry === "string") set.expiresAt = expiryDate(v.expiry);
   await (await col<CardDoc>("cards")).updateOne({ _id: id }, { $set: set });
