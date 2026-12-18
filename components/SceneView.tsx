@@ -33,8 +33,8 @@ function LoadBar({ prog, occasion, palette }: { prog: number; occasion: string; 
     </div>
   );
 }
-export default function SceneView({ cfg, id, interactive = false, engineRef, restartKey, onTier, onTap, fallbackNote, className, style, hold = false }: {
-  hold?: boolean; cfg: SceneConfig; id: string; interactive?: boolean; engineRef?: MutableRefObject<SceneEngine | null>; restartKey?: unknown; onTier?: (t: string) => void; onTap?: () => void; fallbackNote?: string; className?: string; style?: React.CSSProperties;
+export default function SceneView({ cfg, id, interactive = false, engineRef, restartKey, onTier, onTap, fallbackNote, className, style, hold = false, touch = "none" }: {
+  touch?: "none" | "pan-y"; hold?: boolean; cfg: SceneConfig; id: string; interactive?: boolean; engineRef?: MutableRefObject<SceneEngine | null>; restartKey?: unknown; onTier?: (t: string) => void; onTap?: () => void; fallbackNote?: string; className?: string; style?: React.CSSProperties;
 }) {
   const box = useRef<HTMLDivElement>(null), gl = useRef<HTMLCanvasElement>(null), ov = useRef<HTMLCanvasElement>(null);
   const holdRef = useRef(hold), goRef = useRef<() => void>(() => {});
@@ -79,14 +79,14 @@ export default function SceneView({ cfg, id, interactive = false, engineRef, res
     onPointerMove: (e: React.PointerEvent) => {
       const p = ptrs.current.get(e.pointerId), en = eng.current; if (!en) return; const [nx, ny] = norm(e); en.pointerMove(nx, ny);
       if (p) { const dx = e.clientX - p.x, dy = e.clientY - p.y; moved.current += Math.abs(dx) + Math.abs(dy); p.x = e.clientX; p.y = e.clientY;
-        if (ptrs.current.size === 2) { const [a, b] = [...ptrs.current.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch.current) en.pinch(d / pinch.current); pinch.current = d; } else en.dragBy(dx, dy); }
+        if (ptrs.current.size === 2) { const [a, b] = [...ptrs.current.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch.current) en.pinch(d / pinch.current); pinch.current = d; } else en.dragBy(dx, touch === "pan-y" ? 0 : dy); }
     },
     onPointerUp: (e: React.PointerEvent) => { const en = eng.current; if (ptrs.current.size === 1 && moved.current < 8 && en) { const [nx, ny] = norm(e); en.tap(nx, ny, en.now); onTap?.(); } ptrs.current.delete(e.pointerId); pinch.current = 0; },
     onPointerCancel: (e: React.PointerEvent) => { ptrs.current.delete(e.pointerId); pinch.current = 0; },
   } : {};
   if (failed) return <div ref={box} className={className} style={{ position: "relative", ...style }}><Fallback cfg={cfg} note={fallbackNote ?? (isInAppBrowser() ? undefined : undefined)} /></div>;
   return (
-    <div ref={box} className={className} style={{ position: "relative", touchAction: interactive ? "none" : "auto", ...style }} {...ev}>
+    <div ref={box} className={className} style={{ position: "relative", touchAction: interactive ? touch : "auto", ...style }} {...ev}>
       <canvas ref={gl} aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
       <canvas ref={ov} aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }} />
       {!shown && <LoadBar prog={prog} occasion={cfg.occasion} palette={cfg.palette} />}

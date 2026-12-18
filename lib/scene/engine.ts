@@ -141,7 +141,7 @@ export class SceneEngine {
   private glyphTex?: THREE.CanvasTexture; private disposables: { dispose(): void }[] = [];
   private raf = 0; private t0 = 0; private running = false; private frames: number[] = [];
   // interaction (live uniquement)
-  private trail: { x: number; y: number; t: number }[] = []; private drag = { x: 0, y: 0 }; private zoom = 1; private tilt = { x: 0, y: 0 }; private tiltT = { x: 0, y: 0 };
+  private ptrN: { nx: number; ny: number; t: number; b: number }[] = []; private trail: { x: number; y: number; t: number }[] = []; private drag = { x: 0, y: 0 }; private zoom = 1; private tilt = { x: 0, y: 0 }; private tiltT = { x: 0, y: 0 };
   private pulse = { t: -99, x: 0, y: 0 }; private pointer: { x: number; y: number } | null = null;
   live = true; hudOverride?: boolean; watermark?: string; extraDraw?: (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
   private heartCenter: [number, number, number] = [0, 0.1, 0.6]; private glintS?: Float32Array; private fpsEma = 60; fpsOverride?: number; private baseDpr = 1; private capturing = false; private heartCount = 0; private fxPass?: ShaderPass; private lowStreak = 0; private ready = false; private resizeTimer = 0; private overlayCfg!: OverlayCfg; private oc: Record<string, unknown> = {};
@@ -253,7 +253,7 @@ export class SceneEngine {
     this.zones = zones;
     this.ascii = new AsciiScene({ shape: shapeKey(o, this.cfg.settings), opts: { sign: this.cfg.settings?.sign && this.cfg.settings.sign !== "none" ? Number(this.cfg.settings.sign) : undefined, preset: this.cfg.settings?.preset, pose: this.cfg.settings?.pose }, cols, rows, seed: this.cfg.seed ?? 1, zone: zones.shape, decor: this.cfg.decor === "gradient" ? "plain" : (this.cfg.decor as "plain" | "stars" | "snow" | "sparks"), accent: [parseInt(pal.accent.slice(1, 3), 16), parseInt(pal.accent.slice(3, 5), 16), parseInt(pal.accent.slice(5, 7), 16)], pointBoost: (this.tier === "low" ? 0.75 : 1.1) * (this.cfg.cine ? (this.tier === "low" ? 1.8 : 2.8) : 1), colors: pal.colors, decorAmount: this.cfg.decorAmount ?? 1.4, decorAnimated: this.cfg.decorAnimated ?? true, decorSpeed: this.cfg.decorSpeed ?? 1 });
     if (this.asciiTex) { this.asciiTex.dispose(); }
-    this.asciiTex = new THREE.DataTexture(this.ascii.frame.data, cols, rows, THREE.RGBAFormat);
+    this.asciiTex = new THREE.DataTexture(this.ascii.frame.data as unknown as Uint8Array<ArrayBuffer>, cols, rows, THREE.RGBAFormat);
     this.asciiTex.magFilter = THREE.NearestFilter; this.asciiTex.minFilter = THREE.NearestFilter; this.asciiTex.needsUpdate = true;
     if (!this.asciiMat) {
       this.asciiMat = new THREE.ShaderMaterial({ vertexShader: BG_VS, fragmentShader: ASCII_FS, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uData: { value: this.asciiTex }, uGlyph: { value: this.glyphTex }, uGrid: { value: new THREE.Vector2(cols, rows) } } });
@@ -314,7 +314,7 @@ void main(){ vec2 c=vUv-.5; float d=length(c); vec2 off=c*uCA*0.014*(0.3+d*2.);
 
   // -------- interaction (live)
   pointerMove(nx: number, ny: number) { // coordonnées normalisées 0..1 (haut-gauche)
-    if (this.occ().kind !== "words") return;
+    if (this.occ().kind !== "words") { this.ptrN.push({ nx, ny, t: performance.now() / 1000, b: 1 }); if (this.ptrN.length > 8) this.ptrN.shift(); return; }
     this.trail.push({ x: (nx - 0.5) * this.viewH * this.camera.aspect * this.zoom, y: this.camY + (0.5 - ny) * this.viewH * this.zoom, t: performance.now() / 1000 });
     if (this.trail.length > 8) this.trail.shift();
   }
@@ -322,7 +322,7 @@ void main(){ vec2 c=vUv-.5; float d=length(c); vec2 off=c*uCA*0.014*(0.3+d*2.);
   pinch(scale: number) { this.zoom = Math.max(0.6, Math.min(1.8, this.zoom / scale)); }
   /** Inclinaison de l'appareil normalisée (-1..1) ; la caméra la suit en douceur (parallaxe). */
   setTilt(nx: number, ny: number) { this.tiltT.x = Math.max(-1, Math.min(1, nx)); this.tiltT.y = Math.max(-1, Math.min(1, ny)); }
-  tap(nx: number, ny: number, sceneT: number) { this.pulse = { t: sceneT, x: (nx - 0.5) * this.viewH * this.camera.aspect, y: this.camY + (0.5 - ny) * this.viewH }; this.sparkAt = { nx, ny, at: performance.now() }; }
+  tap(nx: number, ny: number, sceneT: number) { if (this.occ().kind !== "words") { this.ptrN.push({ nx, ny, t: performance.now() / 1000, b: 2.4 }); if (this.ptrN.length > 8) this.ptrN.shift(); } this.pulse = { t: sceneT, x: (nx - 0.5) * this.viewH * this.camera.aspect, y: this.camY + (0.5 - ny) * this.viewH }; this.sparkAt = { nx, ny, at: performance.now() }; }
   private sparkAt?: { nx: number; ny: number; at: number };
 
   // -------- rendu : fonction pure de t (hors interaction `live`)
@@ -359,7 +359,8 @@ void main(){ vec2 c=vUv-.5; float d=length(c); vec2 off=c*uCA*0.014*(0.3+d*2.);
       }
     } else if (this.ascii && this.asciiTex) {
       const acam = this.cfg.cine && !this.reduced && tt > 0 ? cinePath(Math.max(0, tt - 3.6), false) : undefined;
-      const F = this.ascii.render(hide ? -1 : tt, { rotX: dY, rotY: dX, reduced: this.reduced, cam: acam });
+      const nowS = performance.now() / 1000, A = this.ascii.cfg, trailA = this.live ? this.ptrN.map((q) => ({ x: q.nx * A.cols * 0.5, y: q.ny * A.rows, s: q.b * Math.exp(-(nowS - q.t) * 2.4) })).filter((q) => q.s > 0.04) : [];
+      const F = this.ascii.render(hide ? -1 : tt, { rotX: dY, rotY: dX, reduced: this.reduced, cam: acam, trail: trailA });
       this.asciiTex.needsUpdate = true; stats = { letters: F.letters, glints: F.glints, rotation: F.rotation };
     }
     const fx = this.cfg.fx ?? {};

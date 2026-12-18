@@ -89,6 +89,6 @@ test("expiration : « sans expiration » réservé aux comptes", () => {
 });
 test("style : détail jusqu'à 4, taille des mots bornée, défauts", () => {
   const r = parseCardInput({ occasion: "heart", name: "Angel", style: { detail: 9, wordScale: 5 } }); assert.ok("value" in r);
-  if ("value" in r) { assert.equal(r.value.style.detail, 4); assert.equal(r.value.style.wordScale, 1.6); }
-  const d = parseCardInput({ occasion: "heart", name: "Angel" }); if ("value" in d) { assert.equal(d.value.style.detail, 1.5); assert.equal(d.value.style.wordScale, 1); }
+  if ("value" in r) { assert.equal(r.value!.style.detail, 4); assert.equal(r.value!.style.wordScale, 1.6); }
+  const d = parseCardInput({ occasion: "heart", name: "Angel" }); if ("value" in d) { assert.equal(d.value!.style.detail, 1.5); assert.equal(d.value!.style.wordScale, 1); }
 });

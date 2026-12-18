@@ -12,4 +12,4 @@ export function middleware(req: NextRequest) {
   const url = req.nextUrl.clone(); url.pathname = `/${lang || "en"}${pathname === "/" ? "" : pathname}`;
   return NextResponse.redirect(url);
 }
-export const config = { matcher: ["/((?!api|_next|c/|admin|fonts|sounds|favicon|.*\\..*).*)"] };
+export const config = { matcher: ["/((?!api|_next|c/|dev/|admin|fonts|sounds|favicon|.*\\..*).*)"] };

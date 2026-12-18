@@ -15,6 +15,9 @@ import { FONTS, type FontId } from "@/lib/fonts";
 import { loadYouTube, startTrack, type Player } from "@/lib/audio";
 import { parseYouTube } from "@/lib/youtube";
 
+function Radio({ on, set, children }: { on: boolean; set: () => void; children: React.ReactNode }) {
+  return <button type="button" className="chip" role="radio" aria-checked={on} onClick={set}>{children}</button>;
+}
 function Range({ label, v, set, min, max, step, hint }: { label: string; v: number; set: (v: number) => void; min: number; max: number; step: number; hint?: string }) {
   return <div className="range field" style={{ marginBottom: 14 }}><label>{label} <b>{v.toFixed(1)}</b></label><input type="range" min={min} max={max} step={step} value={v} onChange={(e) => set(parseFloat(e.target.value))} aria-label={label} />{hint && <small>{hint}</small>}</div>;
 }
@@ -103,13 +106,12 @@ export default function Studio({ lang, initial }: { lang: Lang; initial: { o?: s
     <div className="field"><span className="label">{S.expiry}</span><div className="row" role="radiogroup">{(["7d", "30d", "90d", "1y", "never"] as ExpiryChoice[]).map((e) => <Radio key={e} on={expiry === e} set={() => (e === "never" && !me?.user ? setNeedAcc("expiry") : (setExpiry(e), setExpiryTouched(true)))}>{({ "7d": S.e7, "30d": S.e30, "90d": S.e90, "1y": S.e1y, never: S.never } as Record<string, string>)[e]}</Radio>)}</div>{!me?.user && <small>{S.neverNeedsAccount}</small>}</div>
   );
   const TOTAL = 5, next = () => setStep((s) => Math.min(TOTAL, s + 1)), back = () => setStep((s) => Math.max(1, s - 1));
-  const Radio = useCallback(({ on, set, children }: { on: boolean; set: () => void; children: React.ReactNode }) => <button type="button" className="chip" role="radio" aria-checked={on} onClick={set}>{children}</button>, []);
 
   return (
     <div dir={RTL[lang] ? "rtl" : "ltr"} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr)", minHeight: "100dvh" }} className="studio-grid">
       <style>{`.studio-grid{grid-template-rows:42dvh auto}@media(min-width:960px){.studio-grid{grid-template-columns:minmax(0,1.15fr) minmax(420px,.85fr)!important;grid-template-rows:none!important}.studio-prev{position:sticky!important;top:0;height:100dvh!important}}`}</style>
       <div className="studio-prev dark-frame" style={{ position: "sticky", top: 0, height: "42dvh", borderRadius: 0, zIndex: 3 }}>
-        <SceneView cfg={cfg} id="studio" engineRef={eng} restartKey={rk} style={{ position: "absolute", inset: 0 }} />
+        <SceneView cfg={cfg} id="studio" touch="pan-y" interactive engineRef={eng} restartKey={rk} style={{ position: "absolute", inset: 0 }} />
         <a href={`/${lang}`} className="btn ghost" style={{ position: "absolute", top: 12, insetInlineStart: 12, color: "#fff", borderColor: "rgba(255,255,255,.35)", background: "rgba(7,8,13,.5)", minHeight: 48, zIndex: 4 }}><I.back />{t.nav.home}</a>
         <button className="btn ghost" onClick={() => setRk((x) => x + 1)} style={{ position: "absolute", top: 12, insetInlineEnd: 12, color: "#fff", borderColor: "rgba(255,255,255,.35)", background: "rgba(7,8,13,.5)", zIndex: 4 }}>{t.hero.live}</button>
       </div>

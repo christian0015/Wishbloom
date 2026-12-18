@@ -18,6 +18,7 @@ export const I = {
   image: (p: SVGProps<SVGSVGElement>) => <svg {...base(p)}><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.5" /><path d="M21 16l-5-5-8 8" /></svg>,
   volume: (p: SVGProps<SVGSVGElement>) => <svg {...base(p)}><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></svg>,
   mute: (p: SVGProps<SVGSVGElement>) => <svg {...base(p)}><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" /><path d="M16 9.5l5 5M21 9.5l-5 5" /></svg>,
+  cardPlus: (p: SVGProps<SVGSVGElement>) => <svg {...base(p)}><rect x="3" y="5" width="14" height="12" rx="2" /><path d="M20 3v6M17 6h6" /><path d="M6.5 11h7" /></svg>,
   user: (p: SVGProps<SVGSVGElement>) => <svg {...base(p)}><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg>,
 };
 /** Éléments géométriques discrets (lignes, courbes) dans l'esprit éditorial. */

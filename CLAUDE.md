@@ -3,7 +3,8 @@
 > Ce fichier remplace le brief initial et décrit l'état réel du projet.
 
 ## État réel (lire en premier)
-Livré sans accès réseau : `npm install`, `next build`, lint et navigateur n'ont PAS pu être exécutés. Vérifié : 14 tests Node (`npm test`) sur la logique pure, rendu ASCII contrôlé en images via `npm run preview:ascii`. Tout le code React/Three/Next est écrit mais non compilé : prévoir un premier passage `npm install && npm run build` et corrections de typage, puis un test navigateur (voir « Limites connues »).
+Vérifié (v1.7) : `npm install`, `tsc --noEmit` (0 erreur), `next build` (42 pages), 19 tests Node, et un vrai Chromium headless (WebGL logiciel) pour : landing, studio, enveloppe, carte sans son, menu mobile, répulsion ASCII, export vidéo hors ligne (2K 24 fps et 1080p 90 fps, chemins « bloc » et « flux direct »). Pas testé : GPU réel, encodeur H.264 matériel (le Chromium de test utilise VP9), appareils tactiles réels, HTTPS/gyroscope, MongoDB/R2/Google/e-mail (pas de clés).
+Pages de test sans base : `ENABLE_DEV_TESTS=1` puis `/dev/card?sound=preset|none&o=<occasion>` et `/dev/capture?o=<occasion>`.
 
 ## Stack
 Next.js 15 (App Router) + React 19, Three.js (shaders maison, sans R3F), MongoDB Atlas, Cloudflare R2 (S3), Resend (e-mail), Turnstile (facultatif). Compatible Vercel (cron dans vercel.json). Polices Noto auto-hébergées via @fontsource (`scripts/fetch-fonts.mjs`, postinstall).
@@ -47,6 +48,12 @@ Galerie de la landing : images seules (aucune scène concurrente) ; la scène li
 ## v1.6
 - Espace compte : chaque carte a « Modifier » → `/<lang>/studio?edit=<id>` ; le propriétaire (session) arrive pré-rempli, sans code (`GET /api/cards/:id` renvoie `owned` pour la session ou un code valide, tentatives limitées). Le code de modification reste pour les non-connectés. L'expiration n'est envoyée que si l'utilisateur la change (sinon elle est conservée) ; un fichier audio ne peut être associé que par son propriétaire. Suppression : confirmation avant carte et fichier.
 - Loaders : `components/Loader.tsx` (barre indéterminée + lignes d'attente) dans le compte (session, cartes, fichiers) et `app/(plain)/admin/loading.tsx` : plus d'état « vide » qui clignote.
+
+## v1.7 (corrections trouvées en testant dans un vrai navigateur)
+- **Export lourd :** cause réelle de l'échec sur tout ce qui est > 1080p ou > 60 i/s : le muxeur MP4 exigeait une durée sur chaque image vidéo (`VideoFrame.duration`), absente. Mon message « espace insuffisant » était trompeur (« colorSpace » contient « space ») : les messages ne sont plus devinés par regex, la vraie cause est affichée. Petits fichiers : MP4 assemblé puis écrit d'un bloc (comme les options légères) ; > 64 Mo : flux direct sur disque.
+- **Polices auto-hébergées :** le script ne reconnaissait pas le format des feuilles fontsource (404) ; corrigé (`npm install` régénère `public/fonts`, ~19 Mo, non versionné).
+- **Studio :** `Radio` était utilisé avant sa déclaration (plantage serveur 500) ; composants sortis du rendu.
+- Canvas tactiles du hero, du studio et de la page d'occasion : `touch-action: pan-y` (le défilement vertical reste au navigateur ; glissement horizontal = rotation, toucher = pulsation). Menu mobile unique (carte+) : Créer / Langue / Compte + modifier. Répulsion des caractères au survol/toucher sur toutes les formes ASCII.
 
 ## Flux
 Création : Studio → POST /api/cards (champ piège, Turnstile, limitation, validation par liste blanche) → id `prenom-ab1234` (crypto, collisions gérées) + code de modification affiché une fois (HMAC stocké). Ouverture : /c/id → réponse neutre identique si absent/expiré/supprimé/bloqué ; 10 ids inexistants en 10 min → blocage 1 h (MongoDB TTL). Expiration : lecture refusée dès la date, cron quotidien supprime cartes + fichiers R2, TTL +7 j en filet. Compte : Google ou e-mail (scrypt) ; audio perso réservé aux comptes, signature de fichier vérifiée. Capture : légères en direct, lourdes en hors ligne avec estimation chronométrée.

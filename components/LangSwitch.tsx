@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { I } from "./Icons";
 import type { Lang } from "@/lib/config";
 
-const NAMES: Record<Lang, string> = { en: "English", fr: "Français", ar: "العربية" };
+export const LANG_NAMES: Record<Lang, string> = { en: "English", fr: "Français", ar: "العربية" };
+/** Change de langue en conservant la page courante (préfixe /fr, /en, /ar). */
+export function switchLang(l: Lang, base = "") { document.cookie = `lang=${l};path=/;max-age=31536000;samesite=lax`; location.href = location.pathname.replace(/^\/(en|fr|ar)(?=\/|$)/, `/${l}`) + location.search + base; }
 export default function LangSwitch({ lang, label, base = "", onPick, dark = false }: { lang: Lang; label: string; base?: string; onPick?: (l: Lang) => void; dark?: boolean }) {
   const [open, setOpen] = useState(false);
   useEffect(() => { if (!open) return; const k = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [open]);
@@ -19,7 +21,7 @@ export default function LangSwitch({ lang, label, base = "", onPick, dark = fals
         <div className="modal-back" role="dialog" aria-modal="true" aria-label={label} onClick={() => setOpen(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 380 }}>
             <div className="row" style={{ justifyContent: "space-between", marginBottom: 14 }}><h3>{label}</h3><button className="btn ghost" onClick={() => setOpen(false)} aria-label="Close"><I.close /></button></div>
-            <div style={{ display: "grid", gap: 10 }}>{(Object.keys(NAMES) as Lang[]).map((l) => <button key={l} className="chip" role="radio" aria-checked={l === lang} onClick={() => go(l)} lang={l} style={{ justifyContent: "space-between", minHeight: 56, fontSize: "1.1rem" }}><span>{NAMES[l]}</span><span style={{ opacity: .6 }}>{l.toUpperCase()}</span></button>)}</div>
+            <div style={{ display: "grid", gap: 10 }}>{(Object.keys(LANG_NAMES) as Lang[]).map((l) => <button key={l} className="chip" role="radio" aria-checked={l === lang} onClick={() => go(l)} lang={l} style={{ justifyContent: "space-between", minHeight: 56, fontSize: "1.1rem" }}><span>{LANG_NAMES[l]}</span><span style={{ opacity: .6 }}>{l.toUpperCase()}</span></button>)}</div>
           </div>
         </div>
       )}

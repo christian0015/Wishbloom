@@ -82,7 +82,7 @@ export class AsciiScene {
   /** angle de la table tournante (rad) à l'instant t : fonction pure du temps */
   angle(t: number) { const k = smooth((t - 0.6) / 4); return 0.35 + (t * this.def.spin! * (0.25 + 0.75 * k)); }
 
-  render(t: number, extra: { rotX?: number; rotY?: number; reduced?: boolean; cam?: { zoom: number; px: number; py: number; yaw: number; pitch: number } } = {}): Frame {
+  render(t: number, extra: { rotX?: number; rotY?: number; reduced?: boolean; cam?: { zoom: number; px: number; py: number; yaw: number; pitch: number }; trail?: { x: number; y: number; s: number }[] } = {}): Frame {
     const { cols, rows } = this.cfg;
     const F = this.frame, D = F.data, cells = cols * rows;
     D.fill(0); this.zbuf.fill(-1e9); this.pid.fill(-1);
@@ -95,6 +95,8 @@ export class AsciiScene {
     // projection + z-buffer : chaque point n'existe qu'à partir de son instant de construction (dessin propre à la forme)
     const T = TIMELINE, done = t > T.assembled || extra.reduced, spawn = this.def.spawn ?? { mode: "swirl" as const, amt: 1 }, amt = spawn.amt ?? 1;
     const zoom = cam ? 1 + (cam.zoom - 1) * 0.55 : 1, S = this.S * zoom, panX = cam ? cam.px * this.rxz : 0, panY = cam ? cam.py * this.halfH : 0; // le zoom ASCII est tempéré : la densité de points reste suffisante
+    // doigt / souris : les caractères sont repoussés puis reviennent (même effet que sur le cœur de mots)
+    const tr = (extra.trail ?? []).map((q) => ({ x: q.x, y: q.y, k: q.s * rows * 0.13, sig2: (rows * 0.11) ** 2, cut: (rows * 0.11 * 2.4) ** 2 })), nt = tr.length;
     for (let i = 0; i < this.N; i++) {
       let e = 1;
       if (!done) { const x = (t - T.chaos0 - this.order[i] * T.spread) / T.converge; if (x <= 0) continue; e = easeIO(x); }
@@ -107,7 +109,8 @@ export class AsciiScene {
       }
       const x = x0 * ca + z0 * sa, z = -x0 * sa + z0 * ca;
       const Y = y0 * ct - z * st, Z = y0 * st + z * ct;
-      const persp = 1 / (1 - Z * 0.07), px = cxp + (x - panX) * S * persp, py = cyp - (Y - panY) * S * persp;
+      const persp = 1 / (1 - Z * 0.07); let px = cxp + (x - panX) * S * persp, py = cyp - (Y - panY) * S * persp;
+      for (let q = 0; q < nt; q++) { const T = tr[q], dx = px - T.x, dy = py - T.y, d2 = dx * dx + dy * dy; if (d2 < T.cut) { const d = Math.sqrt(d2) + 1e-3, f = T.k * Math.exp(-d2 / T.sig2); px += (dx / d) * f; py += (dy / d) * f; } }
       const c = (px / ca2) | 0, r = py | 0;
       if (px < 0 || py < 0 || c >= cols || r >= rows) continue;
       const k = r * cols + c;

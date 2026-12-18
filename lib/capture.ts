@@ -68,9 +68,12 @@ export async function recordLive(engine: SceneEngine, o: CaptureOpts, sink: Sink
   return sink.close();
 }
 
+/** Erreur étiquetée par étape (probe / encode / write) pour afficher la vraie cause au lieu de deviner. */
+export function tag(stage: string, e: unknown): Error { const x = new Error(`${stage}: ${(e as Error)?.name ?? "Error"}: ${(e as Error)?.message ?? String(e)}`); (x as Error & { stage?: string }).stage = stage; return x; }
+
 /** Rendu hors ligne image par image (WebCodecs) écrit en flux dans le MP4 : la mémoire reste plate, même en 4K 120 i/s. t = i / fps : identique au direct. */
 export async function renderOffline(engine: SceneEngine, o: CaptureOpts, sink: Sink): Promise<Blob | null> {
-  const { Muxer, StreamTarget } = await import("mp4-muxer");
+  const { Muxer, StreamTarget, ArrayBufferTarget } = await import("mp4-muxer");
   const [w, h] = sizeFor(o.ratio, o.res), n = Math.round(o.fps * o.seconds), bitrate = videoBitrate(w, h, o.fps);
   // l'encodeur est SONDÉ (2 vraies images encodées) avant le rendu : isConfigSupported peut répondre oui puis échouer à la création
   const probe = document.createElement("canvas"); probe.width = w; probe.height = h; probe.getContext("2d")!.fillRect(0, 0, 8, 8);
@@ -85,7 +88,7 @@ export async function renderOffline(engine: SceneEngine, o: CaptureOpts, sink: S
     try {
       const sup = await VideoEncoder.isConfigSupported({ codec: c.codec, width: w, height: h, bitrate: c.bitrate, framerate: o.fps, hardwareAcceleration: c.hw }); if (!sup.supported) return false;
       const e = new VideoEncoder({ output: () => {}, error: (x) => { bad = x; } }); e.configure({ codec: c.codec, width: w, height: h, bitrate: c.bitrate, framerate: o.fps, hardwareAcceleration: c.hw });
-      for (let i = 0; i < 2; i++) { const f = new VideoFrame(probe, { timestamp: i * Math.round(1e6 / o.fps) }); e.encode(f, { keyFrame: i === 0 }); f.close(); }
+      for (let i = 0; i < 2; i++) { const f = new VideoFrame(probe, { timestamp: i * Math.round(1e6 / o.fps), duration: Math.round(1e6 / o.fps) }); e.encode(f, { keyFrame: i === 0 }); f.close(); }
       await e.flush(); e.close(); return !bad;
     } catch { return false; }
   };
@@ -93,23 +96,30 @@ export async function renderOffline(engine: SceneEngine, o: CaptureOpts, sink: S
   for (const c of cands) if (await tryCand(c)) { pick = c; break; }
   if (!pick) { await sink.abort(); throw new Error("encoder_unsupported"); }
   const restore = engine.withSize(w, h, 1); const live = engine.live; engine.live = false; engine.watermark = o.watermark; engine.fpsOverride = o.fps; engine.stop();
+  // petits fichiers : le MP4 est assemblé puis écrit d'un bloc (même chemin d'écriture que les options légères) ; gros fichiers : flux direct vers le disque
+  const streaming = estimateBytes(o.ratio, o.res, o.fps, o.seconds) > ((globalThis as { __capStreamMB?: number }).__capStreamMB ?? 64) * 1e6; // gros fichiers (> 64 Mo) : flux direct sur le disque
   let chain: Promise<void> = Promise.resolve(), pending = 0, werr: unknown = null;
-  const target = new StreamTarget({ chunked: true, chunkSize: 1 << 24, onData: (data: Uint8Array, position: number) => { const copy = data.slice(); pending += copy.length; chain = chain.then(() => sink.write(copy, position)).then(() => { pending -= copy.length; }).catch((e) => { werr = e; }); } });
-  const muxer = new Muxer({ target, video: { codec: pick.mux, width: w, height: h, frameRate: o.fps }, fastStart: false }), useBitrate = pick.bitrate;
+  const target = streaming
+    ? new StreamTarget({ chunked: true, chunkSize: 1 << 24, onData: (data: Uint8Array, position: number) => { const copy = data.slice(); pending += copy.length; chain = chain.then(() => sink.write(copy, position)).then(() => { pending -= copy.length; }).catch((e) => { werr = tag("write", e); }); } })
+    : new ArrayBufferTarget();
+  const muxer = new Muxer({ target: target as never, video: { codec: pick.mux, width: w, height: h, frameRate: o.fps }, fastStart: streaming ? false : "in-memory" }), useBitrate = pick.bitrate;
   let encErr: unknown = null;
-  const enc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m ?? undefined), error: (e) => { encErr = e; } });
+  const enc = new VideoEncoder({ output: (c, m) => { try { muxer.addVideoChunk(c, m ?? undefined); } catch (e) { encErr = tag("mux", e); } }, error: (e) => { encErr = e; } });
   enc.configure({ codec: pick.codec, width: w, height: h, bitrate: useBitrate, framerate: o.fps, hardwareAcceleration: pick.hw });
   const comp = document.createElement("canvas"); comp.width = w; comp.height = h; const t0 = performance.now();
   try {
     for (let i = 0; i < n; i++) {
       if (o.signal?.aborted) throw new DOMException("cancelled", "AbortError");
-      if (werr || encErr) throw werr ?? encErr;
+      if (werr || encErr) throw werr ?? tag("encode", encErr);
       engine.renderAt(i / o.fps); engine.composite(comp);
-      const f = new VideoFrame(comp, { timestamp: Math.round((i * 1e6) / o.fps) }); enc.encode(f, { keyFrame: i % (o.fps * 2) === 0 }); f.close();
+      const f = new VideoFrame(comp, { timestamp: Math.round((i * 1e6) / o.fps), duration: Math.round(1e6 / o.fps) }); // la durée est obligatoire pour le muxeur MP4
+      enc.encode(f, { keyFrame: i % (o.fps * 2) === 0 }); f.close();
       while (enc.encodeQueueSize > 6 || pending > 256e6) await new Promise((r) => setTimeout(r, 8)); // contre-pression : ni file d'encodage ni disque ne s'emballent
       if (i % 3 === 0) { const el = (performance.now() - t0) / 1000; o.onProgress?.((i + 1) / n, (el / (i + 1)) * (n - i - 1)); await new Promise((r) => setTimeout(r, 0)); }
     }
-    await enc.flush(); muxer.finalize(); await chain; if (werr) throw werr;
+    await enc.flush(); muxer.finalize();
+    if (streaming) { await chain; if (werr) throw werr; }
+    else { const buf = (target as InstanceType<typeof ArrayBufferTarget>).buffer; try { for (let i = 0; i < buf.byteLength; i += 1 << 23) await sink.write(new Uint8Array(buf, i, Math.min(1 << 23, buf.byteLength - i)), i); } catch (e) { throw tag("write", e); } }
     return await sink.close();
   } catch (e) { try { enc.close(); } catch { /* ignore */ } await sink.abort(); throw e; }
   finally { engine.watermark = undefined; engine.fpsOverride = undefined; engine.live = live; restore(); engine.start(); }

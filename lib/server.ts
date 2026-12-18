@@ -47,11 +47,11 @@ const mongoStore: RateStore = {
     const c = await col<{ _id: string; n: number; expireAt: Date }>("ratelimits"), now = new Date();
     const r = await c.findOneAndUpdate({ _id: key, expireAt: { $gt: now } }, { $inc: { n: 1 } }, { returnDocument: "after" });
     if (r) return r.n;
-    await c.replaceOne({ _id: key }, { _id: key, n: 1, expireAt: new Date(now.getTime() + windowSec * 1000) }, { upsert: true });
+    await c.replaceOne({ _id: key }, { n: 1, expireAt: new Date(now.getTime() + windowSec * 1000) }, { upsert: true });
     return 1;
   },
   async get(key) { return (await (await col<{ _id: string; n: number }>("ratelimits")).findOne({ _id: key }))?.n ?? 0; },
-  async setBlock(key, sec) { await (await col<{ _id: string; n: number; expireAt: Date }>("ratelimits")).replaceOne({ _id: key }, { _id: key, n: 1, expireAt: new Date(Date.now() + sec * 1000) }, { upsert: true }); },
+  async setBlock(key, sec) { await (await col<{ _id: string; n: number; expireAt: Date }>("ratelimits")).replaceOne({ _id: key }, { n: 1, expireAt: new Date(Date.now() + sec * 1000) }, { upsert: true }); },
   async isBlocked(key) { return !!(await (await col<{ _id: string; expireAt: Date }>("ratelimits")).findOne({ _id: key, expireAt: { $gt: new Date() } })); },
 };
 export const limiter = createLimiter(mongoStore);
@@ -112,7 +112,7 @@ export async function getPublicCard(id: string): Promise<CardDoc | null> {
 export async function deleteCard(c: CardDoc) {
   const cards = await col<CardDoc>("cards");
   await cards.deleteOne({ _id: c._id });
-  await col("reports").deleteMany({ cardId: c._id });
+  await (await col("reports")).deleteMany({ cardId: c._id });
   if (c.sound.kind === "file" && c.sound.id) {
     const files = await col<FileDoc>("files"), others = await cards.countDocuments({ "sound.id": c.sound.id });
     if (!others) { const f = await files.findOne({ _id: c.sound.id }); if (f && (await r2Delete(f.key))) await files.deleteOne({ _id: f._id }); }

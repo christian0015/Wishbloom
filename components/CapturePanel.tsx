@@ -19,9 +19,9 @@ export default function CapturePanel({ engine, name, t, onClose, stream, player,
   const heavy = isHeavy(res, fps), wm = `${SITE_NAME} \u00B7 ${typeof location !== "undefined" ? location.host : ""}`;
   const lim = limitsFor(engine, ratio, res);
   useEffect(() => { setEst(null); if (!heavy || !lim.ok) return; const id = setTimeout(() => { estimateRender(engine, ratio, res, fps, sec).then(setEst).catch(() => setEst(null)); }, 350); return () => clearTimeout(id); }, [ratio, res, fps, sec, heavy, lim.ok, engine]);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState(false), [detail, setDetail] = useState("");
   const run = async (kind: "still" | "video") => {
-    setMsg(""); setOut(null); setProg(0); setSaved(false);
+    setMsg(""); setDetail(""); setOut(null); setProg(0); setSaved(false);
     let sink: Sink | null = null; const plan = planVideo({ res, fps });
     if (kind === "video") { try { sink = await openSink(fileName(name, plan.ext), plan.ext, plan.mime); } catch (e) { if ((e as Error).name === "AbortError") return; setMsg(t.failed); return; } } // emplacement choisi AVANT le rendu (geste utilisateur)
     setBusy(true); ac.current = new AbortController();
@@ -34,7 +34,12 @@ export default function CapturePanel({ engine, name, t, onClose, stream, player,
         if (b) setOut({ blob: b, ext: plan.ext }); else setSaved(true); // null = déjà écrit dans le fichier choisi
         void fetch("/api/track", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "capture", key: `${ratio}|${res}|${fps}` }) });
       }
-    } catch (e) { if ((e as Error).name !== "AbortError") { console.error(e); const m = String((e as Error).message); setMsg(/encoder_unsupported/.test(m) ? t.encoderFail : /quota|space|full/i.test(m) ? t.diskFull : t.failed); } } finally { engine.extraDraw = undefined; setBusy(false); }
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") {
+        console.error("[capture]", e); const m = String((e as Error).message), stage = (e as Error & { stage?: string }).stage; setDetail(m);
+        setMsg(/encoder_unsupported/.test(m) ? t.encoderFail : stage === "write" && /quota|no space|disk/i.test(m) ? t.diskFull : t.failed);
+      }
+    } finally { engine.extraDraw = undefined; setBusy(false); }
   };
   return (
     <div className="modal-back" role="dialog" aria-modal="true" aria-label={t.title}>
@@ -57,6 +62,7 @@ export default function CapturePanel({ engine, name, t, onClose, stream, player,
         {youtube && <p className="muted" style={{ fontSize: ".9rem" }}>{t.youtubeNote}</p>}
         {busy && <div role="status"><div style={{ height: 8, background: "var(--line)", borderRadius: 4, overflow: "hidden", margin: "10px 0" }}><div style={{ height: "100%", width: `${prog * 100}%`, background: "var(--iris)" }} /></div><p>{t.progress} {Math.round(prog * 100)}%{eta > 1 ? ` \u00B7 ${fmtDuration(eta, t)}` : ""}</p><p className="muted">{t.keepOpen}</p><button className="btn" onClick={() => ac.current?.abort()}>{t.cancel}</button></div>}
         {msg && <p role="alert">{msg}</p>}
+        {detail && <p className="muted" dir="ltr" style={{ fontSize: ".8rem", wordBreak: "break-word" }}>{detail}</p>}
         {saved && <p role="status"><b>{t.saved}</b></p>}
         {out && <div className="row" style={{ margin: "10px 0" }}><button className="btn primary" data-glass="iris" onClick={() => download(out.blob, fileName(name, out.ext))}><I.download />{t.download}</button><span>{t.done}</span></div>}
         {!busy && <div className="row" style={{ marginTop: 12 }}><button className="btn primary" data-glass="dark" style={{ color: "#fff" }} disabled={!lim.ok} onClick={() => run("video")}><I.record />{t.record}</button><button className="btn" onClick={() => run("still")}><I.image />{t.still}</button></div>}

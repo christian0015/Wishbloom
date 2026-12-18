@@ -60,7 +60,7 @@ export async function POST(req: Request, { params }: Ctx) {
   if (a === "forgot") {
     if (!(await limiter.allow("mail", ip, RATE.mail.max, RATE.mail.windowSec))) return J({ error: "rate" }, 429);
     const u = await users.findOne({ email });
-    if (u) { const tok = randomBytes(24).toString("hex"); await (await col("resets")).insertOne({ _id: sha(tok) as never, uid: u._id, expireAt: new Date(Date.now() + 3600_000) }); await sendMail(email, "Password reset", `${SITE_URL}/en/account?reset=${tok}`); }
+    if (u) { const tok = randomBytes(24).toString("hex"); await (await col<{ _id: string; uid: string; expireAt: Date }>("resets")).insertOne({ _id: sha(tok), uid: u._id, expireAt: new Date(Date.now() + 3600_000) }); await sendMail(email, "Password reset", `${SITE_URL}/en/account?reset=${tok}`); }
     return J({ ok: true }); // réponse identique, qu'on connaisse l'adresse ou non
   }
   if (a === "reset") {

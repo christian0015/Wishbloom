@@ -20,7 +20,7 @@ export function HeroDemo({ lang }: { lang: Lang }) {
   return (
     <div className="hero-demo">
       <div className="dark-frame hero-frame">
-        <SceneView cfg={cfg} id="hero" restartKey={`${occ}-${rk}`} interactive style={{ position: "absolute", inset: 0 }} />
+        <SceneView cfg={cfg} id="hero" restartKey={`${occ}-${rk}`} interactive touch="pan-y" style={{ position: "absolute", inset: 0 }} />
         <span className="chip" style={{ position: "absolute", insetInlineStart: 12, top: 12, background: "rgba(7,8,13,.55)", color: "#fff", borderColor: "rgba(255,255,255,.3)", minHeight: 36, fontSize: ".85rem" }}>{t.hero.live}</span>
       </div>
       <div className="hero-chips" role="radiogroup" aria-label={t.hero.try}>{OCCASIONS.map((x) => <button key={x.id} className="chip" role="radio" aria-checked={occ === x.id} onClick={() => setOcc(x.id)}>{x.title[lang]}</button>)}</div>
@@ -40,7 +40,7 @@ export function OccasionTile({ id, lang, live = false }: { id: string; lang: Lan
   return (
     <article>
       <div className="dark-frame" style={{ aspectRatio: "3 / 4", background: `radial-gradient(circle at 50% 38%, ${p.colors[1]}55, ${p.bg[0]} 70%)` }}>
-        {live ? <SceneView cfg={cfg} id={`tile-${id}`} interactive style={{ position: "absolute", inset: 0 }} /> : (
+        {live ? <SceneView cfg={cfg} id={`tile-${id}`} interactive touch="pan-y" style={{ position: "absolute", inset: 0 }} /> : (
           <a href={`/${lang}/occasions/${id}`} aria-label={o.title[lang]} style={{ position: "absolute", inset: 0, display: "block" }}>
             <img src={posterOf(id)} alt={o.title[lang]} loading="lazy" decoding="async" width={600} height={800} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
           </a>
